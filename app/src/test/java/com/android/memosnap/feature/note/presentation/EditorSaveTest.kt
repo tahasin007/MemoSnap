@@ -69,6 +69,6 @@ class EditorSaveTest : DatabaseTest() {
         val saved = runBlocking { noteRepository.getNotes().first() }.single()
         assertEquals("Groceries", saved.title)
         assertEquals(listOf("Milk"), itemsOf(saved.id!!).map { it.text })
-        assertEquals(listOf(tag), tagsOf(saved.id!!))
+        assertEquals(listOf(tag), tagsOf(saved.id))
     }
 }

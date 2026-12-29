@@ -32,7 +32,7 @@ class NoteDeletionTest : DatabaseTest() {
         assertEquals(original.copy(id = restored.id), restored)
         val item = noteRepository.getChecklistItemsByNoteId(restored.id!!).first().single()
         assertEquals("Milk" to true, item.text to item.isCompleted)
-        assertEquals(listOf(tag), noteRepository.getTagsByNoteId(restored.id!!).first())
+        assertEquals(listOf(tag), noteRepository.getTagsByNoteId(restored.id).first())
     }
 
     @Test
