@@ -51,15 +51,6 @@ fun HomeScreenAppBar(
         )
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // Settings Button
-//            IconButton(onClick = { }) {
-//                Icon(
-//                    imageVector = Icons.Outlined.Settings,
-//                    contentDescription = "Pin",
-//                    tint = MaterialTheme.colorScheme.primary
-//                )
-//            }
-
             Box {
                 IconButton(onClick = { expanded = true }) {
                     Icon(

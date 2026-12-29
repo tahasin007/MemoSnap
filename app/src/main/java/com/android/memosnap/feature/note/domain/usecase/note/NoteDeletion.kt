@@ -6,9 +6,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /** Deletes notes and keeps the last one in memory, so that the user can undo it. */
-class NoteDeletion(
+@Singleton
+class NoteDeletion @Inject constructor(
     private val repository: NoteRepository
 ) {
     private val _undoable = MutableStateFlow<DeletedNote?>(null)

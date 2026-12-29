@@ -4,7 +4,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.memosnap.feature.note.domain.usecase.note.NoteUseCases
+import com.android.memosnap.feature.note.domain.repository.NoteRepository
 import com.android.memosnap.feature.note.presentation.shared.state.NotesState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -14,7 +14,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ArchivedNotesViewModel @Inject constructor(
-    private val noteUseCases: NoteUseCases
+    private val noteRepository: NoteRepository
 ) : ViewModel() {
     private val _state = mutableStateOf(NotesState())
     val state: State<NotesState> = _state
@@ -27,7 +27,7 @@ class ArchivedNotesViewModel @Inject constructor(
 
     private fun getNotes() {
         getNotesJob?.cancel()
-        getNotesJob = noteUseCases.getNotes().onEach { notes ->
+        getNotesJob = noteRepository.getNotes().onEach { notes ->
             val nonArchivedNotes = notes.filter { it.isArchived }
             _state.value = state.value.copy(
                 notes = nonArchivedNotes

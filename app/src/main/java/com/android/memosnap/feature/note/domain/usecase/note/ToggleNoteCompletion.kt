@@ -1,8 +1,9 @@
 package com.android.memosnap.feature.note.domain.usecase.note
 
 import com.android.memosnap.feature.note.domain.repository.NoteRepository
+import javax.inject.Inject
 
-class ToggleNoteCompletion(
+class ToggleNoteCompletion @Inject constructor(
     private val repository: NoteRepository
 ) {
     suspend operator fun invoke(noteId: Int, isCompleted: Boolean) {

@@ -31,11 +31,5 @@ class CategoryRepositoryImpl(
 
     override fun getAllCategories(): Flow<List<Category>> =
         categoryDao.getAllCategories().map { list -> list.map { it.toDomain() } }
-
-    override suspend fun getCategoryByName(categoryName: String): Category? =
-        categoryDao.getCategoryByName(categoryName)?.toDomain()
-
-    override suspend fun getCategoryById(categoryId: Int): Category? =
-        categoryDao.getCategoryById(categoryId)?.toDomain()
 }
 

@@ -8,15 +8,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -30,7 +27,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
-import com.android.memosnap.core.component.DrawerMenuContent
 import com.android.memosnap.core.navigation.MyAppNavHost
 
 @Composable
@@ -38,7 +34,6 @@ fun MemoSnapAppContent(
     undoDeleteViewModel: UndoDeleteViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
     val snackbarHostState = remember { SnackbarHostState() }
     val deletedNote by undoDeleteViewModel.undoable.collectAsStateWithLifecycle()
     val view = LocalView.current
@@ -70,31 +65,21 @@ fun MemoSnapAppContent(
         }
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            DrawerMenuContent { _ ->
-                // Handle menu item clicks if needed
-            }
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(snackbarHostState, Modifier.navigationBarsPadding())
         },
-        content = {
-            Scaffold(
-                snackbarHost = {
-                    SnackbarHost(snackbarHostState, Modifier.navigationBarsPadding())
-                },
-                // Every screen handles the system bars itself.
-                contentWindowInsets = WindowInsets(0)
-            ) { padding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                ) {
-                    MyAppNavHost(navController = navController)
-                }
-            }
+        // Every screen handles the system bars itself.
+        contentWindowInsets = WindowInsets(0)
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            MyAppNavHost(navController = navController)
         }
-    )
+    }
 }
 
 private tailrec fun Context.findActivity(): Activity? {

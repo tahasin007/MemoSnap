@@ -4,7 +4,6 @@ import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.ChecklistProgress
 import com.android.memosnap.feature.note.domain.model.DeletedNote
 import com.android.memosnap.feature.note.domain.model.Note
-import com.android.memosnap.feature.note.domain.model.NotePriority
 import com.android.memosnap.feature.note.domain.model.NoteTag
 import com.android.memosnap.feature.note.domain.model.NoteTagLink
 import com.android.memosnap.feature.note.domain.model.NoteType
@@ -26,8 +25,6 @@ interface NoteRepository {
 
     fun getChecklistProgress(): Flow<List<ChecklistProgress>>
 
-    fun getNotesByCategory(categoryId: Int): Flow<List<Note>>
-
     suspend fun getNoteById(noteId: Int): Note?
 
     /** The names of all image files that notes use. */
@@ -40,19 +37,7 @@ interface NoteRepository {
 
     fun getTagsByNoteId(noteId: Int): Flow<List<NoteTag>>
 
-
-
     fun getChecklistItemsByNoteId(noteId: Int): Flow<List<ChecklistItem>>
 
-
-
     suspend fun toggleNoteCompletion(noteId: Int, isCompleted: Boolean, completedAt: Long?)
-
-    suspend fun setNoteCategory(noteId: Int, categoryId: Int?)
-
-    suspend fun updateNotePriority(noteId: Int, priority: NotePriority)
-
-    suspend fun setNoteDueDate(noteId: Int, dueAt: Long?)
-
-    suspend fun setNoteType(noteId: Int, noteType: NoteType)
 }

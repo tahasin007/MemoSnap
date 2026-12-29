@@ -1,7 +1,6 @@
 package com.android.memosnap.feature.note.presentation
 
 import com.android.memosnap.DatabaseTest
-import com.android.memosnap.core.di.AppModule
 import com.android.memosnap.feature.note.domain.model.Category
 import com.android.memosnap.feature.note.presentation.categories.CategoriesViewModel
 import com.android.memosnap.feature.note.presentation.notes.NotesEvent
@@ -23,7 +22,7 @@ class CategoriesTest : DatabaseTest() {
 
     @Before
     fun openScreen() {
-        viewModel = CategoriesViewModel(AppModule.provideCategoryUseCases(categoryRepository))
+        viewModel = CategoriesViewModel(categoryRepository)
         register(viewModel)
         viewModel.categories.launchIn(screenScope)
         awaitUntil("the categories are loaded") { viewModel.categories.value != null }

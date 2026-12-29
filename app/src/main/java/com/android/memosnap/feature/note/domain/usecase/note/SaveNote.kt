@@ -4,8 +4,9 @@ import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.Note
 import com.android.memosnap.feature.note.domain.model.NoteType
 import com.android.memosnap.feature.note.domain.repository.NoteRepository
+import javax.inject.Inject
 
-class SaveNote(
+class SaveNote @Inject constructor(
     private val repository: NoteRepository
 ) {
     /** Saves the note together with its checklist items and tags, and returns the note id. */

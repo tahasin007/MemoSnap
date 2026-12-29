@@ -3,9 +3,6 @@ package com.android.memosnap.feature.note.data.source
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
-import androidx.room.RewriteQueriesToDropUnusedColumns
-import androidx.room.Transaction
-import com.android.memosnap.feature.note.data.model.NoteEntity
 import com.android.memosnap.feature.note.data.model.NoteTagEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -19,19 +16,4 @@ interface NoteTagDao {
 
     @Query("DELETE FROM notetag WHERE id = :tagId")
     suspend fun deleteTagById(tagId: Int)
-
-    @Transaction
-    @RewriteQueriesToDropUnusedColumns
-    @Query(
-        """
-        SELECT * FROM note 
-        INNER JOIN NoteTagCrossRef 
-        ON note.id = NoteTagCrossRef.noteId
-        WHERE NoteTagCrossRef.tagId = :tagId
-    """
-    )
-    fun getNotesByTag(tagId: Int): Flow<List<NoteEntity>>
-
-    @Query("SELECT * FROM notetag WHERE id = :tagId")
-    suspend fun getTagById(tagId: Int): NoteTagEntity
 }

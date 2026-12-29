@@ -5,9 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.memosnap.feature.note.domain.model.NoteTag
-import com.android.memosnap.feature.note.domain.usecase.category.CategoryUseCases
-import com.android.memosnap.feature.note.domain.usecase.note.NoteUseCases
-import com.android.memosnap.feature.note.domain.usecase.notetag.NoteTagUseCases
+import com.android.memosnap.feature.note.domain.repository.CategoryRepository
+import com.android.memosnap.feature.note.domain.repository.NoteRepository
+import com.android.memosnap.feature.note.domain.repository.NoteTagRepository
+import com.android.memosnap.feature.note.domain.usecase.note.ToggleNoteCompletion
 import com.android.memosnap.feature.note.presentation.shared.state.NotesState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -18,9 +19,10 @@ import javax.inject.Inject
 
 @HiltViewModel
 class NotesViewModel @Inject constructor(
-    private val noteUseCases: NoteUseCases,
-    private val categoryUseCases: CategoryUseCases,
-    private val noteTagUseCases: NoteTagUseCases
+    private val noteRepository: NoteRepository,
+    private val categoryRepository: CategoryRepository,
+    private val noteTagRepository: NoteTagRepository,
+    private val toggleNoteCompletion: ToggleNoteCompletion
 ) : ViewModel() {
 
     private val _state = mutableStateOf(NotesState())
@@ -76,7 +78,7 @@ class NotesViewModel @Inject constructor(
 
             is NotesEvent.ToggleCompletion -> {
                 viewModelScope.launch {
-                    noteUseCases.toggleNoteCompletion(event.noteId, event.isCompleted)
+                    toggleNoteCompletion(event.noteId, event.isCompleted)
                 }
             }
 
@@ -98,7 +100,7 @@ class NotesViewModel @Inject constructor(
     private fun getNotes() {
         getNotesJob?.cancel()
 
-        getNotesJob = noteUseCases.getFilteredNotes(
+        getNotesJob = noteRepository.getFilteredNotes(
             categoryId = _state.value.categoryFilter,
             noteType = _state.value.typeFilter,
             isCompleted = _state.value.completionFilter,
@@ -137,7 +139,7 @@ class NotesViewModel @Inject constructor(
 
     // Covers every note, not just the visible ones: tag search filters on this data.
     private fun observeCardMetadata() {
-        noteUseCases.getTagLinks().onEach { links ->
+        noteRepository.getTagLinks().onEach { links ->
             val tagsByNoteId = links.groupBy(
                 keySelector = { it.noteId },
                 valueTransform = { NoteTag(name = it.tagName, id = it.tagId) }
@@ -146,7 +148,7 @@ class NotesViewModel @Inject constructor(
             updateVisibleNotes()
         }.launchIn(viewModelScope)
 
-        noteUseCases.getChecklistProgress().onEach { progressList ->
+        noteRepository.getChecklistProgress().onEach { progressList ->
             _state.value = _state.value.copy(
                 checklistProgressByNoteId = progressList.associateBy { it.noteId }
             )
@@ -155,7 +157,7 @@ class NotesViewModel @Inject constructor(
 
     private fun getCategories() {
         getCategoriesJob?.cancel()
-        getCategoriesJob = categoryUseCases.getAllCategories().onEach { categories ->
+        getCategoriesJob = categoryRepository.getAllCategories().onEach { categories ->
             _state.value = _state.value.copy(categories = categories)
             val filter = _state.value.categoryFilter
             if (filter != null && categories.none { it.id == filter }) {
@@ -167,7 +169,7 @@ class NotesViewModel @Inject constructor(
 
     private fun getTags() {
         getTagsJob?.cancel()
-        getTagsJob = noteTagUseCases.getNoteTags().onEach { tags ->
+        getTagsJob = noteTagRepository.getNoteTags().onEach { tags ->
             _state.value = _state.value.copy(tags = tags)
         }.launchIn(viewModelScope)
     }

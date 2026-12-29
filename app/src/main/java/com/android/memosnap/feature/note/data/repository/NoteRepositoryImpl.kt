@@ -8,7 +8,6 @@ import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.ChecklistProgress
 import com.android.memosnap.feature.note.domain.model.DeletedNote
 import com.android.memosnap.feature.note.domain.model.Note
-import com.android.memosnap.feature.note.domain.model.NotePriority
 import com.android.memosnap.feature.note.domain.model.NoteTag
 import com.android.memosnap.feature.note.domain.model.NoteTagLink
 import com.android.memosnap.feature.note.domain.model.NoteType
@@ -46,9 +45,6 @@ class NoteRepositoryImpl(
 
     override fun getChecklistProgress(): Flow<List<ChecklistProgress>> =
         dao.getChecklistProgress()
-
-    override fun getNotesByCategory(categoryId: Int): Flow<List<Note>> =
-        dao.getNotesByCategory(categoryId).map { list -> list.map { it.toDomain() } }
 
     override suspend fun getNoteById(noteId: Int): Note? = dao.getNoteById(noteId)?.toDomain()
 
@@ -98,21 +94,5 @@ class NoteRepositoryImpl(
         completedAt: Long?
     ) {
         dao.updateNoteCompletion(noteId, isCompleted, completedAt)
-    }
-
-    override suspend fun setNoteCategory(noteId: Int, categoryId: Int?) {
-        dao.updateNoteCategory(noteId, categoryId)
-    }
-
-    override suspend fun updateNotePriority(noteId: Int, priority: NotePriority) {
-        dao.updateNotePriority(noteId, priority)
-    }
-
-    override suspend fun setNoteDueDate(noteId: Int, dueAt: Long?) {
-        dao.updateNoteDueDate(noteId, dueAt)
-    }
-
-    override suspend fun setNoteType(noteId: Int, noteType: NoteType) {
-        dao.updateNoteType(noteId, noteType)
     }
 }

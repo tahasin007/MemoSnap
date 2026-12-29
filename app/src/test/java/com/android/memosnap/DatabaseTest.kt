@@ -19,6 +19,9 @@ import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.Note
 import com.android.memosnap.feature.note.domain.model.NoteTag
 import com.android.memosnap.feature.note.domain.model.NoteType
+import com.android.memosnap.feature.note.domain.usecase.note.NoteDeletion
+import com.android.memosnap.feature.note.domain.usecase.note.SaveNote
+import com.android.memosnap.feature.note.domain.usecase.note.ToggleNoteCompletion
 import com.android.memosnap.feature.note.presentation.addeditnote.AddEditNoteViewModel
 import com.android.memosnap.feature.note.presentation.notes.NotesViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +50,7 @@ abstract class DatabaseTest {
     protected val noteRepository by lazy { AppModule.provideNoteRepository(db) }
     protected val tagRepository by lazy { AppModule.provideNoteTagRepository(db) }
     protected val categoryRepository by lazy { AppModule.provideCategoryRepository(db) }
-    protected val noteDeletion by lazy { AppModule.provideNoteDeletion(noteRepository) }
+    protected val noteDeletion by lazy { NoteDeletion(noteRepository) }
 
     private val savesInProgress = SupervisorJob()
     private val applicationScope = CoroutineScope(savesInProgress + Dispatchers.Main.immediate)
@@ -66,9 +69,10 @@ abstract class DatabaseTest {
     }
 
     protected fun editorViewModel(noteId: Int = -1) = AddEditNoteViewModel(
-        AppModule.provideNoteUseCases(noteRepository),
-        AppModule.provideCategoryUseCases(categoryRepository),
-        AppModule.provideNoteTagUseCases(tagRepository),
+        noteRepository,
+        categoryRepository,
+        tagRepository,
+        SaveNote(noteRepository),
         noteDeletion,
         imageStore,
         applicationScope,
@@ -79,9 +83,10 @@ abstract class DatabaseTest {
     }
 
     protected fun notesViewModel() = NotesViewModel(
-        AppModule.provideNoteUseCases(noteRepository),
-        AppModule.provideCategoryUseCases(categoryRepository),
-        AppModule.provideNoteTagUseCases(tagRepository)
+        noteRepository,
+        categoryRepository,
+        tagRepository,
+        ToggleNoteCompletion(noteRepository)
     ).also(::register)
 
     protected fun register(viewModel: ViewModel) {

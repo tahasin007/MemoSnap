@@ -13,10 +13,11 @@ import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.NotePriority
 import com.android.memosnap.feature.note.domain.model.NoteTag
 import com.android.memosnap.feature.note.domain.model.NoteType
-import com.android.memosnap.feature.note.domain.usecase.category.CategoryUseCases
+import com.android.memosnap.feature.note.domain.repository.CategoryRepository
 import com.android.memosnap.feature.note.domain.usecase.note.NoteDeletion
-import com.android.memosnap.feature.note.domain.usecase.note.NoteUseCases
-import com.android.memosnap.feature.note.domain.usecase.notetag.NoteTagUseCases
+import com.android.memosnap.feature.note.domain.usecase.note.SaveNote
+import com.android.memosnap.feature.note.domain.repository.NoteRepository
+import com.android.memosnap.feature.note.domain.repository.NoteTagRepository
 import com.android.memosnap.feature.note.presentation.shared.state.NoteTagsState
 import com.android.memosnap.feature.note.util.NoteUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,9 +35,10 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AddEditNoteViewModel @Inject constructor(
-    private val noteUseCases: NoteUseCases,
-    private val categoryUseCases: CategoryUseCases,
-    private val noteTagUseCases: NoteTagUseCases,
+    private val noteRepository: NoteRepository,
+    private val categoryRepository: CategoryRepository,
+    private val noteTagRepository: NoteTagRepository,
+    private val saveNote: SaveNote,
     private val noteDeletion: NoteDeletion,
     private val imageStore: ImageStore,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
@@ -168,7 +170,7 @@ class AddEditNoteViewModel @Inject constructor(
         val draft = currentDraft()
         if (isDeleted || draft == savedDraft || !draft.note.hasContent()) return
         try {
-            val noteId = noteUseCases.saveNote(
+            val noteId = saveNote(
                 note = draft.note.toNote(),
                 checklistItems = draft.note.checklistItems,
                 tagIds = draft.tags.mapNotNull { it.id }
@@ -202,13 +204,13 @@ class AddEditNoteViewModel @Inject constructor(
         if (exists) return
 
         viewModelScope.launch {
-            noteTagUseCases.addNoteTag(NoteTag(name = normalized))
+            noteTagRepository.insertNoteTag(NoteTag(name = normalized))
         }
     }
 
     private fun deleteTag(tag: NoteTag) {
         viewModelScope.launch {
-            noteTagUseCases.deleteNoteTag(tag)
+            noteTagRepository.deleteNoteTag(tag)
             _tagsByNoteId.value = _tagsByNoteId.value.copy(
                 tags = _tagsByNoteId.value.tags.filterNot { selected -> selected.id == tag.id }
             )
@@ -397,11 +399,11 @@ class AddEditNoteViewModel @Inject constructor(
     private fun setNoteState(noteId: Int?) {
         if (noteId != null && noteId != -1) {
             viewModelScope.launch {
-                noteUseCases.getNote(noteId)?.also { note ->
+                noteRepository.getNoteById(noteId)?.also { note ->
                     // Read once: observing these would overwrite unsaved edits on any table change.
-                    val noteTags = noteUseCases.getTagsByNoteId(noteId).first()
+                    val noteTags = noteRepository.getTagsByNoteId(noteId).first()
                     val checklistItems =
-                        normalizeChecklistItems(noteUseCases.getChecklistItems(noteId).first())
+                        normalizeChecklistItems(noteRepository.getChecklistItemsByNoteId(noteId).first())
 
                     _tagsByNoteId.value = _tagsByNoteId.value.copy(tags = noteTags)
                     _noteState.value = _noteState.value.copy(
@@ -436,14 +438,14 @@ class AddEditNoteViewModel @Inject constructor(
 
     private fun getNoteTags() {
         getNoteTagsJob?.cancel()
-        getNoteTagsJob = noteTagUseCases.getNoteTags().onEach { noteTags ->
+        getNoteTagsJob = noteTagRepository.getNoteTags().onEach { noteTags ->
             _tagsState.value = _tagsState.value.copy(tags = noteTags)
         }.launchIn(viewModelScope)
     }
 
     private fun getCategories() {
         getCategoriesJob?.cancel()
-        getCategoriesJob = categoryUseCases.getAllCategories().onEach { loaded ->
+        getCategoriesJob = categoryRepository.getAllCategories().onEach { loaded ->
             _categories.value = loaded
         }.launchIn(viewModelScope)
     }

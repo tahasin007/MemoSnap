@@ -3,7 +3,7 @@ package com.android.memosnap.feature.note.presentation.categories
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.memosnap.feature.note.domain.model.Category
-import com.android.memosnap.feature.note.domain.usecase.category.CategoryUseCases
+import com.android.memosnap.feature.note.domain.repository.CategoryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,11 +13,11 @@ import javax.inject.Inject
 
 @HiltViewModel
 class CategoriesViewModel @Inject constructor(
-    private val categoryUseCases: CategoryUseCases
+    private val categoryRepository: CategoryRepository
 ) : ViewModel() {
 
     /** Null until the categories are loaded. */
-    val categories: StateFlow<List<Category>?> = categoryUseCases.getAllCategories()
+    val categories: StateFlow<List<Category>?> = categoryRepository.getAllCategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun isNameTaken(name: String, except: Category): Boolean =
@@ -30,11 +30,11 @@ class CategoriesViewModel @Inject constructor(
         val name = category.name.trim()
         if (name.isEmpty() || isNameTaken(name, except = category)) return
         viewModelScope.launch {
-            categoryUseCases.insertCategory(category.copy(name = name))
+            categoryRepository.insertCategory(category.copy(name = name))
         }
     }
 
     fun delete(category: Category) {
-        viewModelScope.launch { categoryUseCases.deleteCategory(category.id) }
+        viewModelScope.launch { categoryRepository.deleteCategory(category.id) }
     }
 }

@@ -1,7 +1,7 @@
 package com.android.memosnap.feature.note.presentation
 
 import com.android.memosnap.DatabaseTest
-import com.android.memosnap.core.di.AppModule
+import com.android.memosnap.feature.note.domain.usecase.note.SaveNote
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
@@ -26,8 +26,7 @@ class NotesOrderTest : DatabaseTest() {
         insertNote(note("Recent").copy(updatedAt = 2))
 
         runBlocking {
-            AppModule.provideNoteUseCases(noteRepository)
-                .saveNote(old.copy(id = id), emptyList(), emptyList())
+            SaveNote(noteRepository)(old.copy(id = id), emptyList(), emptyList())
         }
 
         val notes = notesViewModel()

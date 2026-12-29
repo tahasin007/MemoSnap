@@ -17,11 +17,5 @@ interface CategoryDao {
 
     @Query("DELETE FROM category WHERE id = :categoryId")
     suspend fun deleteCategoryById(categoryId: Int)
-
-    @Query("SELECT * FROM category WHERE name = :categoryName LIMIT 1")
-    suspend fun getCategoryByName(categoryName: String): CategoryEntity?
-
-    @Query("SELECT * FROM category WHERE id = :categoryId LIMIT 1")
-    suspend fun getCategoryById(categoryId: Int): CategoryEntity?
 }
 
