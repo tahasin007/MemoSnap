@@ -4,18 +4,12 @@ import com.android.memosnap.DatabaseTest
 import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.NoteType
 import com.android.memosnap.feature.note.presentation.addeditnote.AddEditNoteEvent
-import com.android.memosnap.feature.note.presentation.addeditnote.AddEditNoteViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class EditorSaveTest : DatabaseTest() {
-
-    private fun AddEditNoteViewModel.save() {
-        onEvent(AddEditNoteEvent.SaveNote)
-        awaitUntil("the note is saved") { uiState.value.shouldCloseScreen }
-    }
 
     private fun itemsOf(noteId: Int) = runBlocking {
         noteRepository.getChecklistItemsByNoteId(noteId).first()
@@ -33,7 +27,7 @@ class EditorSaveTest : DatabaseTest() {
             val id = insertNote(note("Groceries", "Body", NoteType.CHECKLIST), items)
             val editor = editorViewModel(id)
             editor.onEvent(AddEditNoteEvent.EnteredTitle("Edited"))
-            editor.save()
+            close(editor)
 
             assertEquals(items.map { it.text }, itemsOf(id).map { it.text })
         }
@@ -45,7 +39,7 @@ class EditorSaveTest : DatabaseTest() {
         val id = insertNote(note("List", noteType = NoteType.CHECKLIST), items)
         val editor = editorViewModel(id)
         editor.onEvent(AddEditNoteEvent.MoveChecklistItem(fromIndex = 2, toIndex = 0))
-        editor.save()
+        close(editor)
 
         assertEquals(listOf("C", "A", "B"), itemsOf(id).map { it.text })
     }
@@ -57,7 +51,7 @@ class EditorSaveTest : DatabaseTest() {
         val id = insertNote(note("Note"), tagIds = listOf(old.id!!))
         val editor = editorViewModel(id)
         editor.onEvent(AddEditNoteEvent.AddTagToNote(listOf(new)))
-        editor.save()
+        close(editor)
 
         assertEquals(listOf(new), tagsOf(id))
     }
@@ -70,7 +64,7 @@ class EditorSaveTest : DatabaseTest() {
         editor.onEvent(AddEditNoteEvent.ConvertNoteType(NoteType.CHECKLIST))
         editor.onEvent(AddEditNoteEvent.AddChecklistItem("Milk"))
         editor.onEvent(AddEditNoteEvent.AddTagToNote(listOf(tag)))
-        editor.save()
+        close(editor)
 
         val saved = runBlocking { noteRepository.getNotes().first() }.single()
         assertEquals("Groceries", saved.title)

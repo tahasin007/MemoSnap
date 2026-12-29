@@ -9,8 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Folder
@@ -27,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.android.memosnap.feature.note.domain.model.Category
@@ -37,7 +35,6 @@ import com.android.memosnap.feature.note.domain.model.NoteTag
 @Composable
 fun AddEditNoteAppBar(
     onBackClick: () -> Unit,
-    onSaveNoteClick: () -> Unit,
     onPaletteClick: () -> Unit,
     onImageClick: () -> Unit,
     onDueDateClick: () -> Unit,
@@ -54,7 +51,6 @@ fun AddEditNoteAppBar(
     showAddChecklistAction: Boolean,
     showArchiveDeleteActions: Boolean,
     priority: NotePriority,
-    isSaveEnabled: Boolean,
     categories: List<Category>,
     selectedCategoryId: Int?,
     onCategorySelected: (Int?) -> Unit,
@@ -79,26 +75,13 @@ fun AddEditNoteAppBar(
         // Back Button
         IconButton(onClick = onBackClick) {
             Icon(
-                imageVector = Icons.Default.Close,
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Back",
                 tint = MaterialTheme.colorScheme.surface
             )
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // Save Button
-            IconButton(
-                onClick = onSaveNoteClick,
-                enabled = isSaveEnabled,
-                modifier = Modifier.alpha(if (isSaveEnabled) 1f else 0.5f)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Done,
-                    contentDescription = "Save",
-                    tint = MaterialTheme.colorScheme.surface
-                )
-            }
-
             Box {
                 IconButton(onClick = { categoryExpanded = true }) {
                     Icon(

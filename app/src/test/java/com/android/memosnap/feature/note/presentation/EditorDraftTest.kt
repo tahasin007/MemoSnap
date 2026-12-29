@@ -2,8 +2,8 @@ package com.android.memosnap.feature.note.presentation
 
 import com.android.memosnap.DatabaseTest
 import com.android.memosnap.feature.note.presentation.addeditnote.AddEditNoteEvent
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class EditorDraftTest : DatabaseTest() {
@@ -24,12 +24,14 @@ class EditorDraftTest : DatabaseTest() {
     @Test
     fun `deleting a tag removes it from the draft without marking the note as edited`() {
         val work = insertTag("work")
-        val editor = editorViewModel(insertNote(note("Note"), tagIds = listOf(work.id!!)))
+        val id = insertNote(note("Note").copy(updatedAt = 42), tagIds = listOf(work.id!!))
+        val editor = editorViewModel(id)
         assertEquals(listOf(work), editor.tagsByNoteId.value.tags)
 
         editor.onEvent(AddEditNoteEvent.DeleteTag(work))
         awaitUntil("the tag is deleted") { editor.tagsByNoteId.value.tags.isEmpty() }
 
-        assertFalse(editor.canSave())
+        close(editor)
+        assertEquals(42L, runBlocking { noteRepository.getNoteById(id) }?.updatedAt)
     }
 }

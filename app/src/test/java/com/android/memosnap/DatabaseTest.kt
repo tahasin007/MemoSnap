@@ -4,7 +4,10 @@ import android.app.Application
 import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import com.android.memosnap.core.database.AppDatabase
 import com.android.memosnap.core.di.AppModule
@@ -14,7 +17,10 @@ import com.android.memosnap.feature.note.domain.model.NoteTag
 import com.android.memosnap.feature.note.domain.model.NoteType
 import com.android.memosnap.feature.note.presentation.addeditnote.AddEditNoteViewModel
 import com.android.memosnap.feature.note.presentation.notes.NotesViewModel
-import kotlinx.coroutines.cancel
+import java.time.Duration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -36,7 +42,9 @@ abstract class DatabaseTest {
     protected val categoryRepository by lazy { AppModule.provideCategoryRepository(db) }
     protected val noteDeletion by lazy { AppModule.provideNoteDeletion(noteRepository) }
 
-    private val viewModels = mutableListOf<ViewModel>()
+    private val savesInProgress = SupervisorJob()
+    private val applicationScope = CoroutineScope(savesInProgress + Dispatchers.Main.immediate)
+    private val viewModels = mutableMapOf<ViewModel, ViewModelStore>()
 
     @Before
     fun openDatabase() {
@@ -45,7 +53,8 @@ abstract class DatabaseTest {
 
     @After
     fun closeDatabase() {
-        viewModels.forEach { it.viewModelScope.cancel() }
+        viewModels.values.forEach { it.clear() }
+        awaitSaves()
         db.close()
     }
 
@@ -54,19 +63,37 @@ abstract class DatabaseTest {
         AppModule.provideCategoryUseCases(categoryRepository),
         AppModule.provideNoteTagUseCases(tagRepository),
         noteDeletion,
+        applicationScope,
         SavedStateHandle(mapOf("noteId" to noteId))
-    ).also {
-        viewModels += it
-        settle()
-    }
+    ).also(::register)
 
     protected fun notesViewModel() = NotesViewModel(
         AppModule.provideNoteUseCases(noteRepository),
         AppModule.provideCategoryUseCases(categoryRepository),
         AppModule.provideNoteTagUseCases(tagRepository)
-    ).also {
-        viewModels += it
+    ).also(::register)
+
+    private fun register(viewModel: ViewModel) {
+        val factory = viewModelFactory { initializer { viewModel } }
+        val store = ViewModelStore()
+        ViewModelProvider.create(store, factory)[ViewModel::class]
+        viewModels[viewModel] = store
         settle()
+    }
+
+    /** Does what leaving the screen does: clears the ViewModel and lets its last save finish. */
+    protected fun close(viewModel: ViewModel) {
+        viewModels.remove(viewModel)?.clear()
+        awaitSaves()
+    }
+
+    protected fun awaitSaves() =
+        awaitUntil("all saves are finished") { savesInProgress.children.none() }
+
+    /** Robolectric freezes the clock, so delays only pass when a test asks for it. */
+    protected fun advanceTime(millis: Long) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
+        awaitSaves()
     }
 
     protected fun note(

@@ -14,7 +14,6 @@ sealed class AddEditNoteEvent {
     data class ChangeArchiveStatus(val isArchived: Boolean) : AddEditNoteEvent()
     data class SelectImage(val imageData: ByteArray?) : AddEditNoteEvent()
     data object DeleteNote : AddEditNoteEvent()
-    data object SaveNote : AddEditNoteEvent()
     data class AddTagToNote(val tags: List<NoteTag>) : AddEditNoteEvent()
     data class CreateTag(val name: String) : AddEditNoteEvent()
     data class DeleteTag(val tag: NoteTag) : AddEditNoteEvent()

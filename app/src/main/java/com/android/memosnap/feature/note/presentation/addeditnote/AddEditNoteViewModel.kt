@@ -5,9 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.memosnap.core.di.ApplicationScope
 import com.android.memosnap.feature.note.domain.model.Category
 import com.android.memosnap.feature.note.domain.model.ChecklistItem
-import com.android.memosnap.feature.note.domain.model.Note
 import com.android.memosnap.feature.note.domain.model.NotePriority
 import com.android.memosnap.feature.note.domain.model.NoteTag
 import com.android.memosnap.feature.note.domain.model.NoteType
@@ -18,11 +18,16 @@ import com.android.memosnap.feature.note.domain.usecase.notetag.NoteTagUseCases
 import com.android.memosnap.feature.note.presentation.shared.state.NoteTagsState
 import com.android.memosnap.feature.note.util.NoteUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 @HiltViewModel
@@ -31,7 +36,8 @@ class AddEditNoteViewModel @Inject constructor(
     private val categoryUseCases: CategoryUseCases,
     private val noteTagUseCases: NoteTagUseCases,
     private val noteDeletion: NoteDeletion,
-    savedStateHandle: SavedStateHandle
+    @param:ApplicationScope private val applicationScope: CoroutineScope,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val _noteState = mutableStateOf(AddEditNoteState())
@@ -49,15 +55,17 @@ class AddEditNoteViewModel @Inject constructor(
     private val _categories = mutableStateOf<List<Category>>(emptyList())
     val categories: State<List<Category>> = _categories
 
-    private var originalNote: Note? = null
-    private var originalChecklistItems: List<ChecklistItem> = emptyList()
-    private var originalTagsByNoteId = listOf<NoteTag>()
+    /** What the database holds. The draft needs saving whenever it differs from this. */
+    private var savedDraft = Draft()
+    private val saveMutex = Mutex()
+    private var autosaveJob: Job? = null
+    private var isDeleted = false
 
     private var getNoteTagsJob: Job? = null
     private var getCategoriesJob: Job? = null
 
     init {
-        val noteId = savedStateHandle.get<Int>("noteId") ?: -1
+        val noteId = savedStateHandle.get<Int>(NOTE_ID) ?: -1
         val noteTypeArg = savedStateHandle.get<String>("noteType") ?: NoteType.REGULAR.name
         val createModeArg = savedStateHandle.get<String>("createMode") ?: "NOTE"
         setNoteState(noteId)
@@ -73,6 +81,7 @@ class AddEditNoteViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(openImagePickerOnStart = true)
             }
         }
+        savedDraft = currentDraft()
 
         getNoteTags()
         getCategories()
@@ -82,12 +91,6 @@ class AddEditNoteViewModel @Inject constructor(
     fun consumeOpenImagePickerRequest() {
         if (_uiState.value.openImagePickerOnStart) {
             _uiState.value = _uiState.value.copy(openImagePickerOnStart = false)
-        }
-    }
-
-    fun consumeCloseScreenRequest() {
-        if (_uiState.value.shouldCloseScreen) {
-            _uiState.value = _uiState.value.copy(shouldCloseScreen = false)
         }
     }
 
@@ -102,7 +105,6 @@ class AddEditNoteViewModel @Inject constructor(
             is AddEditNoteEvent.ChangeColor -> changeColor(event.color)
             is AddEditNoteEvent.EnteredBody -> enterBody(event.body)
             is AddEditNoteEvent.EnteredTitle -> enterTitle(event.title)
-            is AddEditNoteEvent.SaveNote -> saveNote()
             is AddEditNoteEvent.ChangeBottomSheetVisibility -> changeBottomSheetVisibility(event.isVisible)
             is AddEditNoteEvent.ChangePinnedStatus -> changePinnedStatus(event.isPinned)
             is AddEditNoteEvent.ChangeArchiveStatus -> changeArchiveStatus(event.isArchived)
@@ -125,51 +127,64 @@ class AddEditNoteViewModel @Inject constructor(
             is AddEditNoteEvent.SetReminder -> setReminder(event.reminderAt)
             is AddEditNoteEvent.ConvertNoteType -> convertNoteType(event.noteType)
         }
+        scheduleAutosave()
     }
 
-    fun canSave(): Boolean = hasContent() && isNoteEdited()
-
-    private fun hasContent(): Boolean {
-        val note = _noteState.value
-        return note.title.isNotBlank() ||
-                note.content.isNotBlank() ||
-                note.imageData != null ||
-                note.checklistItems.any { it.text.isNotBlank() }
+    /** Saves pending edits now, without waiting for the autosave delay. */
+    fun saveNow() {
+        autosaveJob?.cancel()
+        // Not viewModelScope: the save has to finish even when the screen is already gone.
+        applicationScope.launch {
+            saveMutex.withLock { saveDraft() }
+        }
     }
 
-    private fun isNoteEdited(): Boolean {
-        return originalNote?.let {
-            val currentTags = _tagsByNoteId.value.tags
-            val originalTags = originalTagsByNoteId
-            val currentChecklist = _noteState.value.checklistItems
-
-            val tagsEdited = currentTags.size != originalTags.size ||
-                    !currentTags.containsAll(originalTags) ||
-                    !originalTags.containsAll(currentTags)
-
-            val checklistEdited = currentChecklist != originalChecklistItems
-
-            val imageEdited = when {
-                it.imageData == null && _noteState.value.imageData == null -> false
-                it.imageData == null || _noteState.value.imageData == null -> true
-                else -> !it.imageData.contentEquals(_noteState.value.imageData)
+    override fun onCleared() {
+        applicationScope.launch {
+            saveMutex.withLock {
+                val note = _noteState.value
+                if (note.id != null && !note.hasContent() && !isDeleted) {
+                    noteDeletion.delete(note.id)
+                } else {
+                    saveDraft()
+                }
             }
-
-            it.title != _noteState.value.title ||
-                    it.content != _noteState.value.content ||
-                    it.color != _noteState.value.color ||
-                    it.isPinned != _noteState.value.isPinned ||
-                    it.isArchived != _noteState.value.isArchived ||
-                    it.categoryId != _noteState.value.categoryId ||
-                    it.priority != _noteState.value.priority ||
-                    it.dueAt != _noteState.value.dueAt ||
-                    it.reminderAt != _noteState.value.reminderAt ||
-                    it.noteType != _noteState.value.noteType ||
-                    imageEdited ||
-                    tagsEdited ||
-                    checklistEdited
-        } ?: true
+        }
     }
+
+    private fun scheduleAutosave() {
+        autosaveJob?.cancel()
+        autosaveJob = viewModelScope.launch {
+            delay(AUTOSAVE_DELAY_MILLIS)
+            saveNow()
+        }
+    }
+
+    private suspend fun saveDraft() {
+        val draft = currentDraft()
+        if (isDeleted || draft == savedDraft || !draft.note.hasContent()) return
+        try {
+            val noteId = noteUseCases.saveNote(
+                note = draft.note.toNote(),
+                checklistItems = draft.note.checklistItems,
+                tagIds = draft.tags.mapNotNull { it.id }
+            )
+            savedDraft = draft.copy(note = draft.note.copy(id = noteId))
+            if (_noteState.value.id == null) {
+                _noteState.value = _noteState.value.copy(id = noteId)
+                // Reopens this note, not a blank one, if the system kills the app.
+                savedStateHandle[NOTE_ID] = noteId
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            _uiState.value = _uiState.value.copy(
+                userMessage = "Could not save your changes."
+            )
+        }
+    }
+
+    private fun currentDraft() = Draft(_noteState.value, _tagsByNoteId.value.tags)
 
     private fun addTagToNote(tags: List<NoteTag>) {
         _tagsByNoteId.value = _tagsByNoteId.value.copy(tags = tags)
@@ -193,53 +208,13 @@ class AddEditNoteViewModel @Inject constructor(
             _tagsByNoteId.value = _tagsByNoteId.value.copy(
                 tags = _tagsByNoteId.value.tags.filterNot { selected -> selected.id == tag.id }
             )
-            originalTagsByNoteId = originalTagsByNoteId.filterNot { it.id == tag.id }
+            savedDraft = savedDraft.copy(tags = savedDraft.tags.filterNot { it.id == tag.id })
         }
     }
 
     private fun changeColor(color: Int) {
         if (color != _noteState.value.color) {
             _noteState.value = _noteState.value.copy(color = color)
-        }
-    }
-
-    private fun saveNote() {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isSaving = true)
-            try {
-                val note = Note(
-                    title = _noteState.value.title,
-                    content = _noteState.value.content,
-                    dateCreated = _noteState.value.dateCreated,
-                    color = _noteState.value.color,
-                    isPinned = _noteState.value.isPinned,
-                    isArchived = _noteState.value.isArchived,
-                    imageData = _noteState.value.imageData,
-                    categoryId = _noteState.value.categoryId,
-                    priority = _noteState.value.priority,
-                    isCompleted = _noteState.value.isCompleted,
-                    completedAt = _noteState.value.completedAt,
-                    dueAt = _noteState.value.dueAt,
-                    reminderAt = _noteState.value.reminderAt,
-                    noteType = _noteState.value.noteType,
-                    id = _noteState.value.id
-                )
-
-                noteUseCases.saveNote(
-                    note = note,
-                    checklistItems = _noteState.value.checklistItems,
-                    tagIds = _tagsByNoteId.value.tags.mapNotNull { it.id }
-                )
-                _uiState.value = _uiState.value.copy(
-                    isSaving = false,
-                    shouldCloseScreen = true
-                )
-            } catch (_: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    isSaving = false,
-                    userMessage = "Could not save note. Please try again."
-                )
-            }
         }
     }
 
@@ -399,8 +374,13 @@ class AddEditNoteViewModel @Inject constructor(
     }
 
     private fun deleteNote() {
-        val noteId = _noteState.value.id ?: return
-        viewModelScope.launch { noteDeletion.delete(noteId) }
+        isDeleted = true
+        applicationScope.launch {
+            // Waits for a running save, which may be the one that gives the note its id.
+            saveMutex.withLock {
+                _noteState.value.id?.let { noteDeletion.delete(it) }
+            }
+        }
     }
 
     private fun setNoteState(noteId: Int?) {
@@ -412,9 +392,6 @@ class AddEditNoteViewModel @Inject constructor(
                     val checklistItems =
                         normalizeChecklistItems(noteUseCases.getChecklistItems(noteId).first())
 
-                    originalNote = note
-                    originalTagsByNoteId = noteTags
-                    originalChecklistItems = checklistItems
                     _tagsByNoteId.value = _tagsByNoteId.value.copy(tags = noteTags)
                     _noteState.value = _noteState.value.copy(
                         title = note.title,
@@ -434,6 +411,7 @@ class AddEditNoteViewModel @Inject constructor(
                         checklistItems = checklistItems,
                         id = noteId
                     )
+                    savedDraft = currentDraft()
                 }
             }
         }
@@ -457,5 +435,15 @@ class AddEditNoteViewModel @Inject constructor(
         getCategoriesJob = categoryUseCases.getAllCategories().onEach { loaded ->
             _categories.value = loaded
         }.launchIn(viewModelScope)
+    }
+
+    private data class Draft(
+        val note: AddEditNoteState = AddEditNoteState(),
+        val tags: List<NoteTag> = emptyList()
+    )
+
+    private companion object {
+        const val NOTE_ID = "noteId"
+        const val AUTOSAVE_DELAY_MILLIS = 500L
     }
 }

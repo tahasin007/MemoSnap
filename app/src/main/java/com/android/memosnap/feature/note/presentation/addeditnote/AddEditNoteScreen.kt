@@ -7,21 +7,22 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -29,19 +30,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.scale
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavHostController
 import com.android.memosnap.feature.note.domain.model.NoteType
 import com.android.memosnap.feature.note.presentation.addeditnote.components.AddEditNoteAppBar
 import com.android.memosnap.feature.note.presentation.addeditnote.components.BottomSheetContainer
 import com.android.memosnap.feature.note.presentation.addeditnote.components.ChecklistEditorSection
+import com.android.memosnap.feature.note.presentation.addeditnote.components.DueDateRow
 import com.android.memosnap.feature.note.presentation.addeditnote.components.EditeNoteTextField
-import com.android.memosnap.feature.note.presentation.addeditnote.components.EditorShortcutPanel
 import com.android.memosnap.feature.note.presentation.addeditnote.components.NoteMetadataRow
 import com.android.memosnap.feature.note.presentation.addeditnote.components.SelectedImagePreview
 import com.android.memosnap.feature.note.presentation.addeditnote.components.TagListView
 import com.android.memosnap.feature.note.util.NoteUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 @Composable
@@ -56,8 +60,6 @@ fun AddEditNoteScreen(
     val uiState = viewModel.uiState.value
     val isExistingNote = note.id != null
 
-    val isSaveEnabled = viewModel.canSave()
-
     val backgroundColor by animateColorAsState(
         targetValue = Color(note.color),
         animationSpec = tween(durationMillis = 500), label = ""
@@ -70,34 +72,36 @@ fun AddEditNoteScreen(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         uri?.let {
-            coroutineScope.launch(Dispatchers.IO) {
-                val bytes = context.contentResolver.openInputStream(it)?.use { stream ->
-                    val originalBitmap = android.graphics.BitmapFactory.decodeStream(stream)
-                    originalBitmap?.let { bitmap ->
-                        val maxDimension = 1024
-                        val scaledBitmap =
-                            if (bitmap.width > maxDimension || bitmap.height > maxDimension) {
-                                val scale =
-                                    (maxDimension.toFloat() / maxOf(bitmap.width, bitmap.height))
-                                bitmap.scale(
-                                    (bitmap.width * scale).toInt(),
-                                    (bitmap.height * scale).toInt()
-                                )
-                            } else {
-                                bitmap
-                            }
+            coroutineScope.launch {
+                val bytes = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(it)?.use { stream ->
+                        val originalBitmap = android.graphics.BitmapFactory.decodeStream(stream)
+                        originalBitmap?.let { bitmap ->
+                            val maxDimension = 1024
+                            val scaledBitmap =
+                                if (bitmap.width > maxDimension || bitmap.height > maxDimension) {
+                                    val scale =
+                                        (maxDimension.toFloat() / maxOf(bitmap.width, bitmap.height))
+                                    bitmap.scale(
+                                        (bitmap.width * scale).toInt(),
+                                        (bitmap.height * scale).toInt()
+                                    )
+                                } else {
+                                    bitmap
+                                }
 
-                        java.io.ByteArrayOutputStream().use { outputStream ->
-                            scaledBitmap.compress(
-                                android.graphics.Bitmap.CompressFormat.JPEG,
-                                80,
-                                outputStream
-                            )
-                            outputStream.toByteArray()
+                            java.io.ByteArrayOutputStream().use { outputStream ->
+                                scaledBitmap.compress(
+                                    android.graphics.Bitmap.CompressFormat.JPEG,
+                                    80,
+                                    outputStream
+                                )
+                                outputStream.toByteArray()
+                            }
                         }
                     }
                 }
-                viewModel.onEvent(AddEditNoteEvent.SelectImage(bytes))
+                bytes?.let { image -> viewModel.onEvent(AddEditNoteEvent.SelectImage(image)) }
             }
         }
     }
@@ -109,12 +113,8 @@ fun AddEditNoteScreen(
         }
     }
 
-    LaunchedEffect(uiState.shouldCloseScreen) {
-        if (uiState.shouldCloseScreen) {
-            navController.popBackStack()
-            viewModel.consumeCloseScreenRequest()
-        }
-    }
+    // Runs when leaving the editor as well as when the app goes to the background.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.saveNow() }
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let { message ->
@@ -123,16 +123,21 @@ fun AddEditNoteScreen(
         }
     }
 
+    val pickDueDate = {
+        showDatePicker(context = context, initialDate = note.dueAt) {
+            viewModel.onEvent(AddEditNoteEvent.SetDueDate(it))
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(backgroundColor)
+            .navigationBarsPadding()
+            .imePadding()
     ) {
         AddEditNoteAppBar(
             onBackClick = { navController.popBackStack() },
-            onSaveNoteClick = {
-                viewModel.onEvent(AddEditNoteEvent.SaveNote)
-            },
             onPaletteClick = {
                 viewModel.onEvent(
                     AddEditNoteEvent.ChangeBottomSheetVisibility(
@@ -143,11 +148,7 @@ fun AddEditNoteScreen(
             onImageClick = {
                 imagePickerLauncher.launch("image/*")
             },
-            onDueDateClick = {
-                showDatePicker(context = context) {
-                    viewModel.onEvent(AddEditNoteEvent.SetDueDate(it))
-                }
-            },
+            onDueDateClick = pickDueDate,
             onAddChecklistClick = {
                 if (note.noteType == NoteType.CHECKLIST) {
                     viewModel.onEvent(AddEditNoteEvent.ConvertNoteType(NoteType.REGULAR))
@@ -180,7 +181,6 @@ fun AddEditNoteScreen(
             showAddChecklistAction = true,
             showArchiveDeleteActions = isExistingNote,
             priority = note.priority,
-            isSaveEnabled = isSaveEnabled && !uiState.isSaving,
             categories = categories,
             selectedCategoryId = note.categoryId,
             onCategorySelected = {
@@ -193,129 +193,125 @@ fun AddEditNoteScreen(
             initiallySelectedTags = tagsByNoteId.tags
         )
 
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(backgroundColor)
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
-            // Wrap TextField and TagList in Column so they adjust relative to each other
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = 190.dp)
-            ) {
+            EditeNoteTextField(
+                text = note.title,
+                hint = "Title",
+                onValueChange = {
+                    viewModel.onEvent(AddEditNoteEvent.EnteredTitle(it))
+                },
+                maxLines = 2,
+                textSize = 24.sp
+            )
 
-                EditeNoteTextField(
-                    text = note.title,
-                    hint = "Title",
-                    onValueChange = {
-                        viewModel.onEvent(AddEditNoteEvent.EnteredTitle(it))
-                    },
-                    maxLines = 2,
-                    textSize = 24.sp
-                )
+            Spacer(modifier = Modifier.height(5.dp))
 
-                Spacer(modifier = Modifier.height(5.dp))
+            NoteMetadataRow(
+                dateCreated = note.dateCreated,
+                contentLength = NoteUtils.getTotalCharacters(note.content)
+            )
 
-                NoteMetadataRow(
-                    dateCreated = note.dateCreated,
-                    contentLength = NoteUtils.getTotalCharacters(note.content)
-                )
+            Spacer(modifier = Modifier.height(5.dp))
 
-                Spacer(modifier = Modifier.height(5.dp))
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 1.dp),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
+            )
 
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 1.dp),
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
-                )
-
-                EditeNoteTextField(
-                    text = note.content,
-                    hint = "Add Note",
-                    onValueChange = {
-                        viewModel.onEvent(AddEditNoteEvent.EnteredBody(it))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    textSize = 16.sp
-                )
-
-                if (note.noteType == NoteType.CHECKLIST) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ChecklistEditorSection(
-                        checklistItems = note.checklistItems,
-                        onAddItem = { viewModel.onEvent(AddEditNoteEvent.AddChecklistItem()) },
-                        onEditItem = { index, item ->
-                            viewModel.onEvent(AddEditNoteEvent.EditChecklistItem(index, item))
-                        },
-                        onMoveItemUp = { index ->
-                            viewModel.onEvent(
-                                AddEditNoteEvent.MoveChecklistItem(
-                                    fromIndex = index,
-                                    toIndex = index - 1
-                                )
-                            )
-                        },
-                        onMoveItemDown = { index ->
-                            viewModel.onEvent(
-                                AddEditNoteEvent.MoveChecklistItem(
-                                    fromIndex = index,
-                                    toIndex = index + 1
-                                )
-                            )
-                        },
-                        onRemoveItem = { index ->
-                            viewModel.onEvent(AddEditNoteEvent.RemoveChecklistItem(index))
-                        }
-                    )
-                }
-
-                TagListView(
-                    tags = tagsByNoteId.tags,
-                    onRemoveTag = { tag ->
-                        val updatedTags = tagsByNoteId.tags.filterNot { selected ->
-                            selected.id?.let { selectedId -> selectedId == tag.id }
-                                ?: (selected.name == tag.name)
-                        }
-                        viewModel.onEvent(AddEditNoteEvent.AddTagToNote(updatedTags))
-                    }
+            note.dueAt?.let { dueAt ->
+                DueDateRow(
+                    dueAt = dueAt,
+                    onEditClick = pickDueDate,
+                    onRemoveClick = { viewModel.onEvent(AddEditNoteEvent.SetDueDate(null)) }
                 )
             }
 
             note.imageData?.let { bytes ->
                 SelectedImagePreview(
                     imageData = bytes,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .navigationBarsPadding()
-                        .padding(end = 12.dp, bottom = 120.dp)
+                    onRemoveClick = { viewModel.onEvent(AddEditNoteEvent.SelectImage(null)) },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
 
-            EditorShortcutPanel(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
+            EditeNoteTextField(
+                text = note.content,
+                hint = "Add Note",
+                onValueChange = {
+                    viewModel.onEvent(AddEditNoteEvent.EnteredBody(it))
+                },
+                modifier = Modifier.fillMaxWidth(),
+                textSize = 16.sp
             )
 
-            BottomSheetContainer(
-                isBottomSheetOpen = uiState.isBottomSheetOpen,
-                noteColor = backgroundColor,
-                onDismiss = {
-                    viewModel.onEvent(AddEditNoteEvent.ChangeBottomSheetVisibility(it))
-                },
-                onColorChange = {
-                    viewModel.onEvent(AddEditNoteEvent.ChangeColor(it))
+            if (note.noteType == NoteType.CHECKLIST) {
+                Spacer(modifier = Modifier.height(8.dp))
+                ChecklistEditorSection(
+                    checklistItems = note.checklistItems,
+                    onAddItem = { viewModel.onEvent(AddEditNoteEvent.AddChecklistItem()) },
+                    onEditItem = { index, item ->
+                        viewModel.onEvent(AddEditNoteEvent.EditChecklistItem(index, item))
+                    },
+                    onMoveItemUp = { index ->
+                        viewModel.onEvent(
+                            AddEditNoteEvent.MoveChecklistItem(
+                                fromIndex = index,
+                                toIndex = index - 1
+                            )
+                        )
+                    },
+                    onMoveItemDown = { index ->
+                        viewModel.onEvent(
+                            AddEditNoteEvent.MoveChecklistItem(
+                                fromIndex = index,
+                                toIndex = index + 1
+                            )
+                        )
+                    },
+                    onRemoveItem = { index ->
+                        viewModel.onEvent(AddEditNoteEvent.RemoveChecklistItem(index))
+                    }
+                )
+            }
+
+            TagListView(
+                tags = tagsByNoteId.tags,
+                onRemoveTag = { tag ->
+                    val updatedTags = tagsByNoteId.tags.filterNot { selected ->
+                        selected.id?.let { selectedId -> selectedId == tag.id }
+                            ?: (selected.name == tag.name)
+                    }
+                    viewModel.onEvent(AddEditNoteEvent.AddTagToNote(updatedTags))
                 }
             )
         }
+
+        BottomSheetContainer(
+            isBottomSheetOpen = uiState.isBottomSheetOpen,
+            noteColor = backgroundColor,
+            onDismiss = {
+                viewModel.onEvent(AddEditNoteEvent.ChangeBottomSheetVisibility(it))
+            },
+            onColorChange = {
+                viewModel.onEvent(AddEditNoteEvent.ChangeColor(it))
+            }
+        )
     }
 }
 
-private fun showDatePicker(context: android.content.Context, onDateSelected: (Long) -> Unit) {
-    val now = Calendar.getInstance()
+private fun showDatePicker(
+    context: android.content.Context,
+    initialDate: Long?,
+    onDateSelected: (Long) -> Unit
+) {
+    val initial = Calendar.getInstance().apply { initialDate?.let { timeInMillis = it } }
     DatePickerDialog(
         context,
         { _, year, month, dayOfMonth ->
@@ -329,8 +325,8 @@ private fun showDatePicker(context: android.content.Context, onDateSelected: (Lo
             }
             onDateSelected(selected.timeInMillis)
         },
-        now.get(Calendar.YEAR),
-        now.get(Calendar.MONTH),
-        now.get(Calendar.DAY_OF_MONTH)
+        initial.get(Calendar.YEAR),
+        initial.get(Calendar.MONTH),
+        initial.get(Calendar.DAY_OF_MONTH)
     ).show()
 }
