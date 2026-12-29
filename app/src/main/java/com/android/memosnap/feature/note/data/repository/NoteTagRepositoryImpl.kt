@@ -22,7 +22,7 @@ class NoteTagRepositoryImpl(
 
     override suspend fun deleteNoteTag(noteTag: NoteTag) {
         val tagId = noteTag.id ?: return
-        dao.deleteTagAndLinks(tagId)
+        dao.deleteTagById(tagId)
     }
 
     override fun getNotesByTagId(tagId: Int): Flow<List<Note>> {

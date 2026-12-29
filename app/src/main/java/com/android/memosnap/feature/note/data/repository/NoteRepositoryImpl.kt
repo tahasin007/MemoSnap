@@ -41,11 +41,11 @@ class NoteRepositoryImpl(
         pinnedOnly = pinnedOnly
     ).map { list -> list.map { it.toDomain() } }
 
-    override fun getTagLinksForNotes(noteIds: List<Int>): Flow<List<NoteTagLink>> =
-        dao.getTagLinksForNotes(noteIds)
+    override fun getTagLinks(): Flow<List<NoteTagLink>> =
+        dao.getTagLinks()
 
-    override fun getChecklistProgressForNotes(noteIds: List<Int>): Flow<List<ChecklistProgress>> =
-        dao.getChecklistProgressForNotes(noteIds)
+    override fun getChecklistProgress(): Flow<List<ChecklistProgress>> =
+        dao.getChecklistProgress()
 
     override fun getNotesByCategory(categoryId: Int): Flow<List<Note>> =
         dao.getNotesByCategory(categoryId).map { list -> list.map { it.toDomain() } }

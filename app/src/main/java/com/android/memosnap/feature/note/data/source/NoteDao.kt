@@ -85,10 +85,9 @@ interface NoteDao {
         SELECT c.noteId AS noteId, t.id AS tagId, t.name AS tagName
         FROM NoteTagCrossRef c
         INNER JOIN notetag t ON t.id = c.tagId
-        WHERE c.noteId IN (:noteIds)
         """
     )
-    fun getTagLinksForNotes(noteIds: List<Int>): Flow<List<NoteTagLink>>
+    fun getTagLinks(): Flow<List<NoteTagLink>>
 
     @Query(
         """
@@ -96,11 +95,10 @@ interface NoteDao {
                COUNT(*) AS total,
                SUM(CASE WHEN isCompleted = 1 THEN 1 ELSE 0 END) AS completed
         FROM checklist_item
-        WHERE noteId IN (:noteIds)
         GROUP BY noteId
         """
     )
-    fun getChecklistProgressForNotes(noteIds: List<Int>): Flow<List<ChecklistProgress>>
+    fun getChecklistProgress(): Flow<List<ChecklistProgress>>
 
     // ── Updates ───────────────────────────────────────────────────────────────
 

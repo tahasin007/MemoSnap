@@ -3,8 +3,8 @@ package com.android.memosnap.feature.note.domain.usecase.note
 data class NoteUseCases(
     val getNotes: GetNotes,
     val getFilteredNotes: GetFilteredNotes,
-    val getTagLinksForNotes: GetTagLinksForNotes,
-    val getChecklistProgressForNotes: GetChecklistProgressForNotes,
+    val getTagLinks: GetTagLinks,
+    val getChecklistProgress: GetChecklistProgress,
     val deleteNote: DeleteNote,
     val saveNote: SaveNote,
     val getNote: GetNote,

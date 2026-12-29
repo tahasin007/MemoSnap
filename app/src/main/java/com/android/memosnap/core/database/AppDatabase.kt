@@ -23,8 +23,7 @@ import com.android.memosnap.feature.note.data.source.NoteTagDao
         CategoryEntity::class,
         ChecklistItemEntity::class
     ],
-    version = 1,
-    exportSchema = false
+    version = 5
 )
 @TypeConverters(NoteConverters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -36,17 +35,31 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         const val DATABASE_NAME = "notes_db"
 
-        val DB_CALLBACK = object : Callback() {
-            override fun onCreate(db: SupportSQLiteDatabase) {
-                super.onCreate(db)
-                listOf("Work", "Personal", "Home", "Birthday", "Other").forEach { category ->
-                    db.execSQL(
-                        "INSERT OR IGNORE INTO `Category` (`name`) VALUES ('$category')"
-                    )
-                }
-            }
+        /** Versions used before the first release, whose data is not kept. */
+        val PRE_RELEASE_VERSIONS = intArrayOf(1, 2, 3, 4)
+    }
+
+    /** Adds the default categories to every newly created database. */
+    class SeedCategoriesCallback : Callback() {
+        private var recreated = false
+
+        override fun onCreate(db: SupportSQLiteDatabase) = seed(db)
+
+        // Room does not call onCreate after a destructive migration, and the tables do not exist
+        // yet at this point, so the seeding has to wait for onOpen.
+        override fun onDestructiveMigration(db: SupportSQLiteDatabase) {
+            recreated = true
         }
 
-        fun getCallback() = DB_CALLBACK
+        override fun onOpen(db: SupportSQLiteDatabase) {
+            if (recreated) seed(db)
+            recreated = false
+        }
+
+        private fun seed(db: SupportSQLiteDatabase) {
+            listOf("Work", "Personal", "Home", "Birthday", "Other").forEach { category ->
+                db.execSQL("INSERT INTO `Category` (`name`) VALUES (?)", arrayOf(category))
+            }
+        }
     }
 }

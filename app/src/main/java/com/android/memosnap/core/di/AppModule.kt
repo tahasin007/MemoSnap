@@ -19,12 +19,12 @@ import com.android.memosnap.feature.note.domain.usecase.category.InsertCategoryU
 import com.android.memosnap.feature.note.domain.usecase.note.ConvertNoteType
 import com.android.memosnap.feature.note.domain.usecase.note.DeleteNote
 import com.android.memosnap.feature.note.domain.usecase.note.GetChecklistItems
-import com.android.memosnap.feature.note.domain.usecase.note.GetChecklistProgressForNotes
+import com.android.memosnap.feature.note.domain.usecase.note.GetChecklistProgress
 import com.android.memosnap.feature.note.domain.usecase.note.GetFilteredNotes
 import com.android.memosnap.feature.note.domain.usecase.note.GetNote
 import com.android.memosnap.feature.note.domain.usecase.note.GetNotes
 import com.android.memosnap.feature.note.domain.usecase.note.GetNotesByCategory
-import com.android.memosnap.feature.note.domain.usecase.note.GetTagLinksForNotes
+import com.android.memosnap.feature.note.domain.usecase.note.GetTagLinks
 import com.android.memosnap.feature.note.domain.usecase.note.GetTagsByNoteId
 import com.android.memosnap.feature.note.domain.usecase.note.NoteUseCases
 import com.android.memosnap.feature.note.domain.usecase.note.SaveNote
@@ -56,7 +56,11 @@ object AppModule {
             AppDatabase::class.java,
             AppDatabase.DATABASE_NAME
         )
-            .addCallback(AppDatabase.getCallback())
+            .addCallback(AppDatabase.SeedCategoriesCallback())
+            .fallbackToDestructiveMigrationFrom(
+                dropAllTables = true,
+                *AppDatabase.PRE_RELEASE_VERSIONS
+            )
             .build()
     }
 
@@ -79,8 +83,8 @@ object AppModule {
         return NoteUseCases(
             getNotes = GetNotes(repository),
             getFilteredNotes = GetFilteredNotes(repository),
-            getTagLinksForNotes = GetTagLinksForNotes(repository),
-            getChecklistProgressForNotes = GetChecklistProgressForNotes(repository),
+            getTagLinks = GetTagLinks(repository),
+            getChecklistProgress = GetChecklistProgress(repository),
             deleteNote = DeleteNote(repository),
             saveNote = SaveNote(repository),
             getNote = GetNote(repository),

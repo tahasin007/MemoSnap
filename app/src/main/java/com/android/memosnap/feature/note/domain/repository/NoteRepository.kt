@@ -21,9 +21,9 @@ interface NoteRepository {
         pinnedOnly: Boolean
     ): Flow<List<Note>>
 
-    fun getTagLinksForNotes(noteIds: List<Int>): Flow<List<NoteTagLink>>
+    fun getTagLinks(): Flow<List<NoteTagLink>>
 
-    fun getChecklistProgressForNotes(noteIds: List<Int>): Flow<List<ChecklistProgress>>
+    fun getChecklistProgress(): Flow<List<ChecklistProgress>>
 
     fun getNotesByCategory(categoryId: Int): Flow<List<Note>>
 

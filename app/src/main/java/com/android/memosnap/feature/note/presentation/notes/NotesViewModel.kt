@@ -4,13 +4,13 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.memosnap.feature.note.domain.model.NoteTag
 import com.android.memosnap.feature.note.domain.usecase.category.CategoryUseCases
 import com.android.memosnap.feature.note.domain.usecase.note.NoteUseCases
 import com.android.memosnap.feature.note.domain.usecase.notetag.NoteTagUseCases
 import com.android.memosnap.feature.note.presentation.shared.state.NotesState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -29,14 +29,13 @@ class NotesViewModel @Inject constructor(
     private var getNotesJob: Job? = null
     private var getCategoriesJob: Job? = null
     private var getTagsJob: Job? = null
-    private var getTagLinksJob: Job? = null
-    private var getChecklistProgressJob: Job? = null
     private var sourceNotes: List<com.android.memosnap.feature.note.domain.model.Note> = emptyList()
 
     init {
         getCategories()
         getTags()
         getNotes()
+        observeCardMetadata()
     }
 
     fun onEvent(event: NotesEvent) {
@@ -140,47 +139,24 @@ class NotesViewModel @Inject constructor(
         val orderedNotes = visibleNotes.sortedByDescending { it.isPinned }
 
         _state.value = _state.value.copy(notes = orderedNotes)
-        observeCardMetadata(orderedNotes)
     }
 
-    private fun observeCardMetadata(notes: List<com.android.memosnap.feature.note.domain.model.Note>) {
-        val noteIds = notes.mapNotNull { it.id }
-
-        if (noteIds.isEmpty()) {
-            getTagLinksJob?.cancel()
-            getChecklistProgressJob?.cancel()
-            _state.value = _state.value.copy(
-                tagsByNoteId = emptyMap(),
-                checklistProgressByNoteId = emptyMap()
+    // Covers every note, not just the visible ones: tag search filters on this data.
+    private fun observeCardMetadata() {
+        noteUseCases.getTagLinks().onEach { links ->
+            val tagsByNoteId = links.groupBy(
+                keySelector = { it.noteId },
+                valueTransform = { NoteTag(name = it.tagName, id = it.tagId) }
             )
-            return
-        }
+            _state.value = _state.value.copy(tagsByNoteId = tagsByNoteId)
+            updateVisibleNotes()
+        }.launchIn(viewModelScope)
 
-        getTagLinksJob?.cancel()
-        getTagLinksJob = viewModelScope.launch {
-            noteUseCases.getTagLinksForNotes(noteIds).collectLatest { links ->
-                val tagsByNoteId = links
-                    .groupBy { it.noteId }
-                    .mapValues { (_, items) ->
-                        items.map { link ->
-                            com.android.memosnap.feature.note.domain.model.NoteTag(
-                                name = link.tagName,
-                                id = link.tagId
-                            )
-                        }
-                    }
-                _state.value = _state.value.copy(tagsByNoteId = tagsByNoteId)
-            }
-        }
-
-        getChecklistProgressJob?.cancel()
-        getChecklistProgressJob = viewModelScope.launch {
-            noteUseCases.getChecklistProgressForNotes(noteIds).collectLatest { progressList ->
-                _state.value = _state.value.copy(
-                    checklistProgressByNoteId = progressList.associateBy { it.noteId }
-                )
-            }
-        }
+        noteUseCases.getChecklistProgress().onEach { progressList ->
+            _state.value = _state.value.copy(
+                checklistProgressByNoteId = progressList.associateBy { it.noteId }
+            )
+        }.launchIn(viewModelScope)
     }
 
     private fun getCategories() {
