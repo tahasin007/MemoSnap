@@ -73,7 +73,7 @@ abstract class DatabaseTest {
         AppModule.provideNoteTagUseCases(tagRepository)
     ).also(::register)
 
-    private fun register(viewModel: ViewModel) {
+    protected fun register(viewModel: ViewModel) {
         val factory = viewModelFactory { initializer { viewModel } }
         val store = ViewModelStore()
         ViewModelProvider.create(store, factory)[ViewModel::class]

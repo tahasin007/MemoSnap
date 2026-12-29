@@ -5,7 +5,7 @@ import com.android.memosnap.feature.note.domain.model.NoteType
 
 sealed class NotesEvent {
     data class SetSearchQuery(val query: String) : NotesEvent()
-    data class SetCategoryFilter(val categoryName: String?) : NotesEvent()
+    data class SetCategoryFilter(val categoryId: Int?) : NotesEvent()
     data class SetTagFilter(val tag: NoteTag?) : NotesEvent()
     data class SetTypeFilter(val type: NoteType?) : NotesEvent()
     data class SetCompletionFilter(val isCompleted: Boolean?) : NotesEvent()

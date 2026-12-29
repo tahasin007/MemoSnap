@@ -1,18 +1,20 @@
 package com.android.memosnap.feature.note.data.repository
 
+import androidx.room.withTransaction
+import com.android.memosnap.core.database.AppDatabase
 import com.android.memosnap.feature.note.data.model.toDomain
 import com.android.memosnap.feature.note.data.model.toEntity
-import com.android.memosnap.feature.note.data.source.CategoryDao
-import com.android.memosnap.feature.note.data.source.NoteDao
 import com.android.memosnap.feature.note.domain.model.Category
 import com.android.memosnap.feature.note.domain.repository.CategoryRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class CategoryRepositoryImpl(
-    private val categoryDao: CategoryDao,
-    private val noteDao: NoteDao
+    private val db: AppDatabase
 ) : CategoryRepository {
+
+    private val categoryDao = db.categoryDao
+    private val noteDao = db.noteDao
 
     override suspend fun insertCategory(category: Category): Long =
         categoryDao.insertCategory(category.toEntity())
@@ -20,8 +22,10 @@ class CategoryRepositoryImpl(
     override suspend fun deleteCategory(categoryId: Int?) {
         categoryId?.let {
             // Nullify categoryId on affected notes so note content is never deleted.
-            noteDao.nullifyCategoryOnNotes(it)
-            categoryDao.deleteCategoryById(it)
+            db.withTransaction {
+                noteDao.nullifyCategoryOnNotes(it)
+                categoryDao.deleteCategoryById(it)
+            }
         }
     }
 

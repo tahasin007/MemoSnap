@@ -12,7 +12,7 @@ data class NotesState(
     val tags: List<NoteTag> = emptyList(),
     val tagsByNoteId: Map<Int, List<NoteTag>> = emptyMap(),
     val checklistProgressByNoteId: Map<Int, ChecklistProgress> = emptyMap(),
-    val categoryFilter: String? = null,
+    val categoryFilter: Int? = null,
     val tagFilter: NoteTag? = null,
     val typeFilter: NoteType? = null,
     val completionFilter: Boolean? = null,

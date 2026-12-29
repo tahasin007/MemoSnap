@@ -46,7 +46,7 @@ class NotesViewModel @Inject constructor(
             }
 
             is NotesEvent.SetCategoryFilter -> {
-                _state.value = _state.value.copy(categoryFilter = event.categoryName)
+                _state.value = _state.value.copy(categoryFilter = event.categoryId)
                 getNotes()
             }
 
@@ -98,12 +98,8 @@ class NotesViewModel @Inject constructor(
     private fun getNotes() {
         getNotesJob?.cancel()
 
-        val categoryId = _state.value.categories
-            .find { it.name == _state.value.categoryFilter }
-            ?.id
-
         getNotesJob = noteUseCases.getFilteredNotes(
-            categoryId = categoryId,
+            categoryId = _state.value.categoryFilter,
             noteType = _state.value.typeFilter,
             isCompleted = _state.value.completionFilter,
             tagId = _state.value.tagFilter?.id,
@@ -161,8 +157,11 @@ class NotesViewModel @Inject constructor(
         getCategoriesJob?.cancel()
         getCategoriesJob = categoryUseCases.getAllCategories().onEach { categories ->
             _state.value = _state.value.copy(categories = categories)
-            // Re-apply current category-name filter after categories list is loaded/refreshed
-            getNotes()
+            val filter = _state.value.categoryFilter
+            if (filter != null && categories.none { it.id == filter }) {
+                _state.value = _state.value.copy(categoryFilter = null)
+                getNotes()
+            }
         }.launchIn(viewModelScope)
     }
 

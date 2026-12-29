@@ -133,7 +133,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideCategoryRepository(db: AppDatabase): CategoryRepository {
-        return CategoryRepositoryImpl(db.categoryDao, db.noteDao)
+        return CategoryRepositoryImpl(db)
     }
 
     @Provides

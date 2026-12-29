@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun HomeScreenAppBar(
+    onCategoriesClick: () -> Unit,
     onArchiveClick: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -70,6 +71,7 @@ fun HomeScreenAppBar(
 
                 HomeScreenOptionsMenu(
                     onDismissed = { expanded = false },
+                    onCategoriesClick = onCategoriesClick,
                     onArchiveClick = onArchiveClick,
                     expanded = expanded
                 )

@@ -64,6 +64,7 @@ fun HomeScreen(
             .background(MaterialTheme.colorScheme.surface)
     ) {
         HomeScreenAppBar(
+            onCategoriesClick = { navController.navigate(Screen.Categories.route) },
             onArchiveClick = { navController.navigate(Screen.ArchivedNotes.route) }
         )
         Column(
@@ -104,11 +105,11 @@ fun HomeScreen(
                     key = { it.id ?: it.name.hashCode() }
                 ) { category ->
                     FilterChip(
-                        selected = noteState.categoryFilter == category.name,
+                        selected = noteState.categoryFilter == category.id,
                         onClick = {
                             viewModel.onEvent(
                                 NotesEvent.SetCategoryFilter(
-                                    if (noteState.categoryFilter == category.name) null else category.name
+                                    if (noteState.categoryFilter == category.id) null else category.id
                                 )
                             )
                         },
@@ -116,7 +117,7 @@ fun HomeScreen(
                         shape = tabChipShape,
                         colors = homeFilterChipColors(),
                         border = homeFilterChipBorder(
-                            selected = noteState.categoryFilter == category.name
+                            selected = noteState.categoryFilter == category.id
                         )
                     )
                 }

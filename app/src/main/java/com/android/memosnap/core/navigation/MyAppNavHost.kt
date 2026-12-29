@@ -23,6 +23,7 @@ import androidx.navigation.navArgument
 import com.android.memosnap.core.screens.Screen
 import com.android.memosnap.feature.note.presentation.addeditnote.AddEditNoteScreen
 import com.android.memosnap.feature.note.presentation.archivednotes.ArchivedNotesScreen
+import com.android.memosnap.feature.note.presentation.categories.CategoriesScreen
 import com.android.memosnap.feature.note.presentation.notes.HomeScreen
 
 @Composable
@@ -33,6 +34,11 @@ fun MyAppNavHost(navController: NavHostController) {
             enterTransition = { enterTransition() },
             exitTransition = { exitTransition() },
         ) { ArchivedNotesScreen(navController) }
+        composable(
+            route = Screen.Categories.route,
+            enterTransition = { enterTransition() },
+            exitTransition = { exitTransition() },
+        ) { CategoriesScreen(navController) }
         composable(
             route = Screen.Home.route,
             enterTransition = { enterTransition() },
