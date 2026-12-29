@@ -16,7 +16,8 @@ class NoteDeletionTest : DatabaseTest() {
     @Test
     fun `undo restores the note with its items and tags`() = runBlocking {
         val tag = insertTag("shopping")
-        val original = note("Groceries", noteType = NoteType.CHECKLIST).copy(updatedAt = 42)
+        val original = note("Groceries", noteType = NoteType.CHECKLIST)
+            .copy(updatedAt = 42, imageFile = "image.jpg")
         val id = insertNote(
             original,
             listOf(ChecklistItem(noteId = 0, text = "Milk", isCompleted = true)),

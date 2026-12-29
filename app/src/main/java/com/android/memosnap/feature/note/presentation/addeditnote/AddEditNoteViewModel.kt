@@ -1,11 +1,13 @@
 package com.android.memosnap.feature.note.presentation.addeditnote
 
+import android.net.Uri
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.memosnap.core.di.ApplicationScope
+import com.android.memosnap.core.image.ImageStore
 import com.android.memosnap.feature.note.domain.model.Category
 import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.NotePriority
@@ -36,6 +38,7 @@ class AddEditNoteViewModel @Inject constructor(
     private val categoryUseCases: CategoryUseCases,
     private val noteTagUseCases: NoteTagUseCases,
     private val noteDeletion: NoteDeletion,
+    private val imageStore: ImageStore,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -108,7 +111,8 @@ class AddEditNoteViewModel @Inject constructor(
             is AddEditNoteEvent.ChangeBottomSheetVisibility -> changeBottomSheetVisibility(event.isVisible)
             is AddEditNoteEvent.ChangePinnedStatus -> changePinnedStatus(event.isPinned)
             is AddEditNoteEvent.ChangeArchiveStatus -> changeArchiveStatus(event.isArchived)
-            is AddEditNoteEvent.SelectImage -> selectImage(event.imageData)
+            is AddEditNoteEvent.AddImage -> addImage(event.uri)
+            is AddEditNoteEvent.RemoveImage -> removeImage()
             is AddEditNoteEvent.DeleteNote -> deleteNote()
             is AddEditNoteEvent.AddTagToNote -> addTagToNote(event.tags)
             is AddEditNoteEvent.CreateTag -> createTag(event.name)
@@ -224,16 +228,23 @@ class AddEditNoteViewModel @Inject constructor(
         }
     }
 
-    private fun selectImage(imageData: ByteArray?) {
-        val isDifferent = when {
-            imageData == null && _noteState.value.imageData == null -> false
-            imageData == null || _noteState.value.imageData == null -> true
-            else -> !imageData.contentEquals(_noteState.value.imageData)
+    private fun addImage(uri: Uri) {
+        applicationScope.launch {
+            // Holding the lock makes the last save wait for the image if the user leaves right away.
+            saveMutex.withLock {
+                val fileName = imageStore.import(uri)
+                if (fileName != null) {
+                    _noteState.value = _noteState.value.copy(imageFile = fileName)
+                } else {
+                    _uiState.value = _uiState.value.copy(userMessage = "Could not add the image.")
+                }
+            }
+            saveNow()
         }
+    }
 
-        if (isDifferent) {
-            _noteState.value = _noteState.value.copy(imageData = imageData)
-        }
+    private fun removeImage() {
+        _noteState.value = _noteState.value.copy(imageFile = null)
     }
 
     private fun enterTitle(title: String) {
@@ -400,7 +411,7 @@ class AddEditNoteViewModel @Inject constructor(
                         color = note.color,
                         isPinned = note.isPinned,
                         isArchived = note.isArchived,
-                        imageData = note.imageData,
+                        imageFile = note.imageFile,
                         categoryId = note.categoryId,
                         priority = note.priority,
                         isCompleted = note.isCompleted,

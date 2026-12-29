@@ -6,15 +6,13 @@ import com.android.memosnap.feature.note.domain.model.ChecklistProgress
 import com.android.memosnap.feature.note.domain.model.NoteType
 import com.android.memosnap.feature.note.presentation.notes.NotesEvent
 import com.android.memosnap.feature.note.presentation.notes.NotesViewModel
-import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class NotesSearchTest : DatabaseTest() {
 
-    private fun NotesViewModel.search(query: String): List<String> {
+    private fun NotesViewModel.assertSearch(query: String, vararg titles: String) {
         onEvent(NotesEvent.SetSearchQuery(query))
-        settle(50)
-        return state.value.notes.map { it.title }
+        awaitEquals(titles.toList()) { state.value.notes.map { it.title } }
     }
 
     @Test
@@ -23,9 +21,9 @@ class NotesSearchTest : DatabaseTest() {
         insertNote(note("Report"), tagIds = listOf(work.id!!))
         val notes = notesViewModel()
 
-        assertEquals(listOf("Report"), notes.search("#wo"))
-        assertEquals(emptyList<String>(), notes.search("#wox"))
-        assertEquals(listOf("Report"), notes.search("#wo"))
+        notes.assertSearch("#wo", "Report")
+        notes.assertSearch("#wox")
+        notes.assertSearch("#wo", "Report")
     }
 
     @Test
@@ -36,8 +34,8 @@ class NotesSearchTest : DatabaseTest() {
         insertNote(note("Laundry"), tagIds = listOf(home.id!!))
         val notes = notesViewModel()
 
-        assertEquals(listOf("Report"), notes.search("#work"))
-        assertEquals(listOf("Laundry"), notes.search("#home"))
+        notes.assertSearch("#work", "Report")
+        notes.assertSearch("#home", "Laundry")
     }
 
     @Test
@@ -46,7 +44,7 @@ class NotesSearchTest : DatabaseTest() {
         val report = note("Report")
         val id = insertNote(report)
         val notes = notesViewModel()
-        assertEquals(emptyList<String>(), notes.search("#work"))
+        notes.assertSearch("#work")
 
         insertNote(report.copy(id = id), tagIds = listOf(work.id!!))
 
@@ -63,9 +61,9 @@ class NotesSearchTest : DatabaseTest() {
             )
         )
 
-        assertEquals(
-            mapOf(id to ChecklistProgress(noteId = id, total = 2, completed = 1)),
-            notesViewModel().state.value.checklistProgressByNoteId
-        )
+        val notes = notesViewModel()
+        awaitEquals(
+            mapOf(id to ChecklistProgress(noteId = id, total = 2, completed = 1))
+        ) { notes.state.value.checklistProgressByNoteId }
     }
 }

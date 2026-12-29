@@ -24,6 +24,9 @@ interface NoteDao {
     @Query("SELECT * FROM note WHERE id = :id")
     suspend fun getNoteById(id: Int): NoteEntity?
 
+    @Query("SELECT imageFile FROM note WHERE imageFile IS NOT NULL")
+    suspend fun getImageFiles(): List<String>
+
     /** Never use REPLACE here: it deletes the row first, which cascades to the checklist items. */
     @Upsert
     suspend fun upsertNote(note: NoteEntity): Long

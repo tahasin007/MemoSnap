@@ -3,6 +3,8 @@ package com.android.memosnap.core.di
 import android.app.Application
 import androidx.room.Room
 import com.android.memosnap.core.database.AppDatabase
+import com.android.memosnap.core.database.MoveImagesToFiles
+import com.android.memosnap.core.image.ImageStore
 import com.android.memosnap.feature.note.data.repository.CategoryRepositoryImpl
 import com.android.memosnap.feature.note.data.repository.NoteRepositoryImpl
 import com.android.memosnap.feature.note.data.repository.NoteTagRepositoryImpl
@@ -59,12 +61,13 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideNoteDatabase(app: Application): AppDatabase {
+    fun provideNoteDatabase(app: Application, imageStore: ImageStore): AppDatabase {
         return Room.databaseBuilder(
             app,
             AppDatabase::class.java,
             AppDatabase.DATABASE_NAME
         )
+            .addMigrations(MoveImagesToFiles(imageStore))
             .addCallback(AppDatabase.SeedCategoriesCallback())
             .fallbackToDestructiveMigrationFrom(
                 dropAllTables = true,

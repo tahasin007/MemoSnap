@@ -14,7 +14,7 @@ data class NoteEntity(
     val color: Int,
     val isPinned: Boolean,
     val isArchived: Boolean,
-    val imageData: ByteArray? = null,
+    val imageFile: String? = null,
     @ColumnInfo(name = "categoryId") val categoryId: Int? = null,
     @ColumnInfo(
         name = "priority",

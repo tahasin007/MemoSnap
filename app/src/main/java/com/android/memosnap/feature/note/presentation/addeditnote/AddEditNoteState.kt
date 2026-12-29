@@ -14,7 +14,7 @@ data class AddEditNoteState(
     val color: Int = DodgerBlue.toArgb(),
     val isPinned: Boolean = false,
     val isArchived: Boolean = false,
-    val imageData: ByteArray? = null,
+    val imageFile: String? = null,
     val categoryId: Int? = null,
     val priority: NotePriority = NotePriority.NONE,
     val isCompleted: Boolean = false,
@@ -28,7 +28,7 @@ data class AddEditNoteState(
     fun hasContent(): Boolean =
         title.isNotBlank() ||
                 content.isNotBlank() ||
-                imageData != null ||
+                imageFile != null ||
                 checklistItems.any { it.text.isNotBlank() }
 
     fun toNote() = Note(
@@ -38,7 +38,7 @@ data class AddEditNoteState(
         color = color,
         isPinned = isPinned,
         isArchived = isArchived,
-        imageData = imageData,
+        imageFile = imageFile,
         categoryId = categoryId,
         priority = priority,
         isCompleted = isCompleted,

@@ -13,7 +13,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -39,8 +38,7 @@ class CategoriesTest : DatabaseTest() {
     @Test
     fun `a category can be created, with its name trimmed`() {
         viewModel.save(Category(name = "  Travel "))
-        settle()
-        assertEquals("Travel", names().last())
+        awaitEquals("Travel") { names().last() }
     }
 
     @Test
@@ -59,10 +57,9 @@ class CategoriesTest : DatabaseTest() {
         val id = insertNote(note("Report").copy(categoryId = work.id))
 
         viewModel.save(work.copy(name = "Office"))
-        settle()
 
         val categoryId = runBlocking { noteRepository.getNoteById(id) }?.categoryId
-        assertEquals("Office", viewModel.categories.value!!.single { it.id == categoryId }.name)
+        awaitEquals("Office") { viewModel.categories.value!!.single { it.id == categoryId }.name }
     }
 
     @Test
@@ -72,14 +69,12 @@ class CategoriesTest : DatabaseTest() {
         insertNote(note("Other"))
         val home = notesViewModel()
         home.onEvent(NotesEvent.SetCategoryFilter(work.id))
-        settle()
-        assertEquals(listOf("Report"), home.state.value.notes.map { it.title })
+        awaitEquals(listOf("Report")) { home.state.value.notes.map { it.title } }
 
         viewModel.delete(work)
-        settle()
 
-        assertNull(home.state.value.categoryFilter)
-        assertEquals(setOf("Report", "Other"), home.state.value.notes.map { it.title }.toSet())
+        awaitEquals(null) { home.state.value.categoryFilter }
+        awaitEquals(setOf("Report", "Other")) { home.state.value.notes.map { it.title }.toSet() }
         assertEquals(
             listOf(null, null),
             runBlocking { noteRepository.getNotes().first() }.map { it.categoryId }

@@ -1,6 +1,9 @@
 package com.android.memosnap
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.media.ExifInterface
+import android.net.Uri
 import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -11,24 +14,27 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import com.android.memosnap.core.database.AppDatabase
 import com.android.memosnap.core.di.AppModule
+import com.android.memosnap.core.image.ImageStore
 import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.Note
 import com.android.memosnap.feature.note.domain.model.NoteTag
 import com.android.memosnap.feature.note.domain.model.NoteType
 import com.android.memosnap.feature.note.presentation.addeditnote.AddEditNoteViewModel
 import com.android.memosnap.feature.note.presentation.notes.NotesViewModel
-import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import java.io.File
+import java.time.Duration
 
 /** Runs real ViewModels and repositories against the production Room configuration. */
 @RunWith(RobolectricTestRunner::class)
@@ -36,6 +42,7 @@ abstract class DatabaseTest {
 
     protected val app: Application = ApplicationProvider.getApplicationContext()
     protected lateinit var db: AppDatabase
+    protected val imageStore = ImageStore(app)
 
     protected val noteRepository by lazy { AppModule.provideNoteRepository(db) }
     protected val tagRepository by lazy { AppModule.provideNoteTagRepository(db) }
@@ -48,7 +55,7 @@ abstract class DatabaseTest {
 
     @Before
     fun openDatabase() {
-        db = AppModule.provideNoteDatabase(app)
+        db = AppModule.provideNoteDatabase(app, imageStore)
     }
 
     @After
@@ -63,9 +70,13 @@ abstract class DatabaseTest {
         AppModule.provideCategoryUseCases(categoryRepository),
         AppModule.provideNoteTagUseCases(tagRepository),
         noteDeletion,
+        imageStore,
         applicationScope,
         SavedStateHandle(mapOf("noteId" to noteId))
-    ).also(::register)
+    ).also { editor ->
+        register(editor)
+        if (noteId != -1) awaitUntil("the note is loaded") { editor.noteState.value.id == noteId }
+    }
 
     protected fun notesViewModel() = NotesViewModel(
         AppModule.provideNoteUseCases(noteRepository),
@@ -118,17 +129,40 @@ abstract class DatabaseTest {
         tagIds: List<Int> = emptyList()
     ): Int = runBlocking { noteRepository.saveNote(note, checklistItems, tagIds) }
 
+    /** A real JPEG, as the photo picker would return it. */
+    protected fun photo(width: Int = 40, height: Int = 20, exifOrientation: Int? = null): Uri {
+        val file = File.createTempFile("photo", ".jpg", app.cacheDir)
+        file.outputStream().use {
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                .compress(Bitmap.CompressFormat.JPEG, 90, it)
+        }
+        exifOrientation?.let {
+            ExifInterface(file.path).apply {
+                setAttribute(ExifInterface.TAG_ORIENTATION, it.toString())
+                saveAttributes()
+            }
+        }
+        return Uri.fromFile(file)
+    }
+
     protected fun insertTag(name: String): NoteTag = runBlocking {
         tagRepository.insertNoteTag(NoteTag(name))
         tagRepository.getNoteTags().first().single { it.name == name }
     }
 
     protected fun awaitUntil(description: String, condition: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + 3_000
+        val deadline = System.currentTimeMillis() + 10_000
         while (!condition()) {
             if (System.currentTimeMillis() > deadline) fail("Timed out waiting until $description")
             idleMainThread()
         }
+    }
+
+    /** For values that arrive from the database. Unlike [settle], it does not depend on speed. */
+    protected fun <T> awaitEquals(expected: T, actual: () -> T) {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (actual() != expected && System.currentTimeMillis() < deadline) idleMainThread()
+        assertEquals(expected, actual())
     }
 
     /** Gives Room's background observers time to deliver to the main thread. */

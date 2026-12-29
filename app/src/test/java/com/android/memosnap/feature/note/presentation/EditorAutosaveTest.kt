@@ -1,6 +1,8 @@
 package com.android.memosnap.feature.note.presentation
 
+import android.net.Uri
 import com.android.memosnap.DatabaseTest
+import com.android.memosnap.core.image.ImageStore
 import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.Note
 import com.android.memosnap.feature.note.domain.model.NoteType
@@ -10,7 +12,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class EditorAutosaveTest : DatabaseTest() {
 
@@ -70,9 +74,31 @@ class EditorAutosaveTest : DatabaseTest() {
     @Test
     fun `an image alone is enough to save`() {
         val editor = editorViewModel()
-        editor.onEvent(AddEditNoteEvent.SelectImage(byteArrayOf(1)))
+        editor.onEvent(AddEditNoteEvent.AddImage(photo()))
         close(editor)
-        assertEquals(1, savedNotes().size)
+
+        val fileName = savedNotes().single().imageFile
+        assertTrue(ImageStore.file(app, fileName!!).exists())
+    }
+
+    @Test
+    fun `an image that cannot be read is reported and changes nothing`() {
+        val editor = editorViewModel()
+        val notAnImage = File.createTempFile("broken", ".jpg", app.cacheDir)
+        editor.onEvent(AddEditNoteEvent.AddImage(Uri.fromFile(notAnImage)))
+        awaitSaves()
+        assertEquals("Could not add the image.", editor.uiState.value.userMessage)
+        close(editor)
+        assertEquals(emptyList<Note>(), savedNotes())
+    }
+
+    @Test
+    fun `removing an image is saved`() {
+        val id = insertNote(note("With image").copy(imageFile = "image.jpg"))
+        val editor = editorViewModel(id)
+        editor.onEvent(AddEditNoteEvent.RemoveImage)
+        close(editor)
+        assertNull(savedNotes().single().imageFile)
     }
 
     @Test

@@ -52,6 +52,8 @@ class NoteRepositoryImpl(
 
     override suspend fun getNoteById(noteId: Int): Note? = dao.getNoteById(noteId)?.toDomain()
 
+    override suspend fun getImageFiles(): List<String> = dao.getImageFiles()
+
     override suspend fun saveNote(
         note: Note,
         checklistItems: List<ChecklistItem>,

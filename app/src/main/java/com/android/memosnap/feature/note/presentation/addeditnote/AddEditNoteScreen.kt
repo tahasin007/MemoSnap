@@ -3,6 +3,7 @@ package com.android.memosnap.feature.note.presentation.addeditnote
 import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -22,13 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.scale
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -43,9 +42,6 @@ import com.android.memosnap.feature.note.presentation.addeditnote.components.Not
 import com.android.memosnap.feature.note.presentation.addeditnote.components.SelectedImagePreview
 import com.android.memosnap.feature.note.presentation.addeditnote.components.TagListView
 import com.android.memosnap.feature.note.util.NoteUtils
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 @Composable
@@ -66,49 +62,21 @@ fun AddEditNoteScreen(
     )
 
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        uri?.let {
-            coroutineScope.launch {
-                val bytes = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(it)?.use { stream ->
-                        val originalBitmap = android.graphics.BitmapFactory.decodeStream(stream)
-                        originalBitmap?.let { bitmap ->
-                            val maxDimension = 1024
-                            val scaledBitmap =
-                                if (bitmap.width > maxDimension || bitmap.height > maxDimension) {
-                                    val scale =
-                                        (maxDimension.toFloat() / maxOf(bitmap.width, bitmap.height))
-                                    bitmap.scale(
-                                        (bitmap.width * scale).toInt(),
-                                        (bitmap.height * scale).toInt()
-                                    )
-                                } else {
-                                    bitmap
-                                }
-
-                            java.io.ByteArrayOutputStream().use { outputStream ->
-                                scaledBitmap.compress(
-                                    android.graphics.Bitmap.CompressFormat.JPEG,
-                                    80,
-                                    outputStream
-                                )
-                                outputStream.toByteArray()
-                            }
-                        }
-                    }
-                }
-                bytes?.let { image -> viewModel.onEvent(AddEditNoteEvent.SelectImage(image)) }
-            }
-        }
+        uri?.let { viewModel.onEvent(AddEditNoteEvent.AddImage(it)) }
+    }
+    val pickImage = {
+        imagePickerLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
     }
 
     LaunchedEffect(uiState.openImagePickerOnStart) {
         if (uiState.openImagePickerOnStart) {
-            imagePickerLauncher.launch("image/*")
+            pickImage()
             viewModel.consumeOpenImagePickerRequest()
         }
     }
@@ -145,9 +113,7 @@ fun AddEditNoteScreen(
                     )
                 )
             },
-            onImageClick = {
-                imagePickerLauncher.launch("image/*")
-            },
+            onImageClick = pickImage,
             onDueDateClick = pickDueDate,
             onAddChecklistClick = {
                 if (note.noteType == NoteType.CHECKLIST) {
@@ -233,10 +199,10 @@ fun AddEditNoteScreen(
                 )
             }
 
-            note.imageData?.let { bytes ->
+            note.imageFile?.let { imageFile ->
                 SelectedImagePreview(
-                    imageData = bytes,
-                    onRemoveClick = { viewModel.onEvent(AddEditNoteEvent.SelectImage(null)) },
+                    imageFile = imageFile,
+                    onRemoveClick = { viewModel.onEvent(AddEditNoteEvent.RemoveImage) },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }

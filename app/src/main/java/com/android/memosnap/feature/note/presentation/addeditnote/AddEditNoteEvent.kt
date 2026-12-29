@@ -1,5 +1,6 @@
 package com.android.memosnap.feature.note.presentation.addeditnote
 
+import android.net.Uri
 import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.NotePriority
 import com.android.memosnap.feature.note.domain.model.NoteTag
@@ -12,7 +13,8 @@ sealed class AddEditNoteEvent {
     data class ChangeBottomSheetVisibility(val isVisible: Boolean) : AddEditNoteEvent()
     data class ChangePinnedStatus(val isPinned: Boolean) : AddEditNoteEvent()
     data class ChangeArchiveStatus(val isArchived: Boolean) : AddEditNoteEvent()
-    data class SelectImage(val imageData: ByteArray?) : AddEditNoteEvent()
+    data class AddImage(val uri: Uri) : AddEditNoteEvent()
+    data object RemoveImage : AddEditNoteEvent()
     data object DeleteNote : AddEditNoteEvent()
     data class AddTagToNote(val tags: List<NoteTag>) : AddEditNoteEvent()
     data class CreateTag(val name: String) : AddEditNoteEvent()

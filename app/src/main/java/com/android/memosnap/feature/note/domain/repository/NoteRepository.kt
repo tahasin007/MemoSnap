@@ -30,6 +30,9 @@ interface NoteRepository {
 
     suspend fun getNoteById(noteId: Int): Note?
 
+    /** The names of all image files that notes use. */
+    suspend fun getImageFiles(): List<String>
+
     suspend fun saveNote(note: Note, checklistItems: List<ChecklistItem>, tagIds: List<Int>): Int
 
     /** Returns what was deleted, or null if there is no such note. */

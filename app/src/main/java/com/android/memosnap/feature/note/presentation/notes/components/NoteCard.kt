@@ -1,7 +1,6 @@
 package com.android.memosnap.feature.note.presentation.notes.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,19 +25,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.android.memosnap.core.component.NoteImage
 import com.android.memosnap.core.theme.BlueColor
 import com.android.memosnap.core.theme.GrayColor
 import com.android.memosnap.core.theme.GreenColor
@@ -132,22 +129,16 @@ fun NoteCard(
                     Spacer(modifier = Modifier.height(6.dp))
                 }
 
-                note.imageData?.let { bytes ->
-                    val bitmap = remember(bytes) {
-                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    }
-                    bitmap?.let {
-                        Image(
-                            bitmap = it.asImageBitmap(),
-                            contentDescription = "Note Image",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(108.dp)
-                                .clip(RoundedCornerShape(10.dp)),
-                            contentScale = ContentScale.Crop
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
+                note.imageFile?.let { imageFile ->
+                    NoteImage(
+                        fileName = imageFile,
+                        contentDescription = "Note Image",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(108.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
 
                 if (note.content.isNotBlank()) {

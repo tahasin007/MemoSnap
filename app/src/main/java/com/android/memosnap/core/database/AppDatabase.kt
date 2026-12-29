@@ -24,7 +24,7 @@ import com.android.memosnap.feature.note.data.source.NoteTagDao
         CategoryEntity::class,
         ChecklistItemEntity::class
     ],
-    version = 6,
+    version = 7,
     autoMigrations = [AutoMigration(from = 5, to = 6)]
 )
 @TypeConverters(NoteConverters::class)

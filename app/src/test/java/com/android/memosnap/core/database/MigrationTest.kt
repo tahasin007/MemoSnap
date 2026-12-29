@@ -3,12 +3,18 @@ package com.android.memosnap.core.database
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.android.memosnap.DatabaseTest
+import com.android.memosnap.core.image.ImageStore
+import com.android.memosnap.feature.note.domain.model.Note
+import com.android.memosnap.feature.note.domain.model.NotePriority
+import com.android.memosnap.feature.note.domain.model.NoteType
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MigrationTest : DatabaseTest() {
@@ -59,6 +65,66 @@ class MigrationTest : DatabaseTest() {
             assertEquals(
                 listOf("shopping"),
                 noteRepository.getTagsByNoteId(1).first().map { it.name }
+            )
+        }
+    }
+
+    @Test
+    fun `upgrading from version 6 moves images to files and keeps everything else`() {
+        val image = byteArrayOf(1, 2, 3)
+        createDatabase(version = 6) {
+            execSQL(
+                "INSERT INTO note (id, title, content, dateCreated, color, isPinned, isArchived, " +
+                        "imageData, categoryId, priority, isCompleted, completedAt, dueAt, " +
+                        "reminderAt, noteType, updatedAt) " +
+                        "VALUES (3, 'Trip', 'Body', 'd', 5, 1, 1, ?, 2, 'HIGH', 1, 10, 20, 30, " +
+                        "'CHECKLIST', 40)",
+                arrayOf(image)
+            )
+            execSQL(
+                "INSERT INTO note (id, title, content, dateCreated, color, isPinned, isArchived) " +
+                        "VALUES (4, 'Plain', '', 'd', 0, 0, 0)"
+            )
+            execSQL(
+                "INSERT INTO checklist_item (noteId, text, isCompleted, sortOrder) " +
+                        "VALUES (3, 'Passport', 0, 0)"
+            )
+            execSQL("INSERT INTO notetag (id, name) VALUES (1, 'travel')")
+            execSQL("INSERT INTO NoteTagCrossRef (noteId, tagId) VALUES (3, 1)")
+        }
+
+        runBlocking {
+            val trip = noteRepository.getNoteById(3)!!
+            assertArrayEquals(image, ImageStore.file(app, trip.imageFile!!).readBytes())
+            assertEquals(
+                Note(
+                    title = "Trip",
+                    content = "Body",
+                    dateCreated = "d",
+                    color = 5,
+                    isPinned = true,
+                    isArchived = true,
+                    imageFile = trip.imageFile,
+                    categoryId = 2,
+                    priority = NotePriority.HIGH,
+                    isCompleted = true,
+                    completedAt = 10,
+                    dueAt = 20,
+                    reminderAt = 30,
+                    noteType = NoteType.CHECKLIST,
+                    updatedAt = 40,
+                    id = 3
+                ),
+                trip
+            )
+            assertNull(noteRepository.getNoteById(4)!!.imageFile)
+            assertEquals(
+                listOf("Passport"),
+                noteRepository.getChecklistItemsByNoteId(3).first().map { it.text }
+            )
+            assertEquals(
+                listOf("travel"),
+                noteRepository.getTagsByNoteId(3).first().map { it.name }
             )
         }
     }
