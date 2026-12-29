@@ -80,17 +80,19 @@ fun NoteCard(
                     .padding(horizontal = 10.dp, vertical = 8.dp)
                     .fillMaxWidth()
             ) {
-                Text(
-                    text = note.title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        color = contentColor,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (note.title.isNotBlank()) {
+                    Text(
+                        text = note.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = contentColor,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
 
                 if (categoryName != null || tags.isNotEmpty()) {
                     Row(
@@ -148,16 +150,18 @@ fun NoteCard(
                     }
                 }
 
-                Text(
-                    text = note.content,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = contentColor.copy(alpha = 0.86f)
-                    ),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (note.content.isNotBlank()) {
+                    Text(
+                        text = note.content,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = contentColor.copy(alpha = 0.86f)
+                        ),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
 
                 if (note.noteType == NoteType.CHECKLIST) {
                     val total = checklistProgress?.total ?: 0

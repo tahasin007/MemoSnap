@@ -29,21 +29,17 @@ interface NoteRepository {
 
     suspend fun getNoteById(noteId: Int): Note?
 
-    suspend fun insertNote(note: Note): Long
+    suspend fun saveNote(note: Note, checklistItems: List<ChecklistItem>, tagIds: List<Int>): Int
 
     suspend fun deleteNote(note: Note)
 
     fun getTagsByNoteId(noteId: Int): Flow<List<NoteTag>>
 
-    suspend fun addTagToNote(noteId: Int, tagId: Int)
 
-    suspend fun removeTagFromNote(noteId: Int, tagId: Int)
 
     fun getChecklistItemsByNoteId(noteId: Int): Flow<List<ChecklistItem>>
 
-    suspend fun insertChecklistItem(item: ChecklistItem): Long
 
-    suspend fun deleteChecklistItem(item: ChecklistItem)
 
     suspend fun toggleNoteCompletion(noteId: Int, isCompleted: Boolean, completedAt: Long?)
 

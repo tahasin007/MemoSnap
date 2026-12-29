@@ -3,10 +3,10 @@ package com.android.memosnap.feature.note.data.source
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
+import androidx.room.Upsert
 import com.android.memosnap.feature.note.data.model.NoteEntity
 import com.android.memosnap.feature.note.data.model.NoteTagCrossRef
 import com.android.memosnap.feature.note.data.model.NoteTagEntity
@@ -27,8 +27,9 @@ interface NoteDao {
     @Query("SELECT * FROM note WHERE id = :id")
     suspend fun getNoteById(id: Int): NoteEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertNote(note: NoteEntity): Long
+    /** Never use REPLACE here: it deletes the row first, which cascades to the checklist items. */
+    @Upsert
+    suspend fun upsertNote(note: NoteEntity): Long
 
     @Delete
     suspend fun deleteNote(note: NoteEntity)
@@ -135,9 +136,9 @@ interface NoteDao {
     )
     fun getTagsByNoteId(noteId: Int): Flow<List<NoteTagEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertNoteTagCrossRef(noteTagCrossRef: NoteTagCrossRef)
+    @Insert
+    suspend fun insertTagLinks(links: List<NoteTagCrossRef>)
 
-    @Query("DELETE FROM NoteTagCrossRef WHERE noteId = :noteId AND tagId = :tagId")
-    suspend fun removeTagFromNote(noteId: Int, tagId: Int)
+    @Query("DELETE FROM NoteTagCrossRef WHERE noteId = :noteId")
+    suspend fun deleteTagLinksByNoteId(noteId: Int)
 }

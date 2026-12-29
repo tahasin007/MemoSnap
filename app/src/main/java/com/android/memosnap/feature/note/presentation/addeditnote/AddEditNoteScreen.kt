@@ -56,7 +56,7 @@ fun AddEditNoteScreen(
     val uiState = viewModel.uiState.value
     val isExistingNote = note.id != null
 
-    val isSaveEnabled = viewModel.isNoteEdited()
+    val isSaveEnabled = viewModel.canSave()
 
     val backgroundColor by animateColorAsState(
         targetValue = Color(note.color),

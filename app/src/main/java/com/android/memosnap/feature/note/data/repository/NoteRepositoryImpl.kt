@@ -1,10 +1,10 @@
 package com.android.memosnap.feature.note.data.repository
 
+import androidx.room.withTransaction
+import com.android.memosnap.core.database.AppDatabase
 import com.android.memosnap.feature.note.data.model.NoteTagCrossRef
 import com.android.memosnap.feature.note.data.model.toDomain
 import com.android.memosnap.feature.note.data.model.toEntity
-import com.android.memosnap.feature.note.data.source.ChecklistItemDao
-import com.android.memosnap.feature.note.data.source.NoteDao
 import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.ChecklistProgress
 import com.android.memosnap.feature.note.domain.model.Note
@@ -17,9 +17,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class NoteRepositoryImpl(
-    private val dao: NoteDao,
-    private val checklistItemDao: ChecklistItemDao
+    private val db: AppDatabase
 ) : NoteRepository {
+
+    private val dao = db.noteDao
+    private val checklistItemDao = db.checklistItemDao
 
     override fun getNotes(): Flow<List<Note>> = dao.getNotes().map { list ->
         list.map { it.toDomain() }
@@ -50,7 +52,26 @@ class NoteRepositoryImpl(
 
     override suspend fun getNoteById(noteId: Int): Note? = dao.getNoteById(noteId)?.toDomain()
 
-    override suspend fun insertNote(note: Note): Long = dao.insertNote(note.toEntity())
+    override suspend fun saveNote(
+        note: Note,
+        checklistItems: List<ChecklistItem>,
+        tagIds: List<Int>
+    ): Int = db.withTransaction {
+        val insertedId = dao.upsertNote(note.toEntity())
+        val noteId = note.id ?: insertedId.toInt()
+
+        checklistItemDao.deleteItemsByNoteId(noteId)
+        checklistItemDao.insertItems(
+            checklistItems.mapIndexed { index, item ->
+                item.copy(noteId = noteId, sortOrder = index).toEntity()
+            }
+        )
+
+        dao.deleteTagLinksByNoteId(noteId)
+        dao.insertTagLinks(tagIds.map { NoteTagCrossRef(noteId = noteId, tagId = it) })
+
+        noteId
+    }
 
     override suspend fun deleteNote(note: Note) {
         dao.deleteNote(note.toEntity())
@@ -59,23 +80,8 @@ class NoteRepositoryImpl(
     override fun getTagsByNoteId(noteId: Int): Flow<List<NoteTag>> =
         dao.getTagsByNoteId(noteId).map { list -> list.map { it.toDomain() } }
 
-    override suspend fun addTagToNote(noteId: Int, tagId: Int) {
-        dao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tagId = tagId))
-    }
-
-    override suspend fun removeTagFromNote(noteId: Int, tagId: Int) {
-        dao.removeTagFromNote(noteId, tagId)
-    }
-
     override fun getChecklistItemsByNoteId(noteId: Int): Flow<List<ChecklistItem>> =
         checklistItemDao.getItemsByNoteId(noteId).map { list -> list.map { it.toDomain() } }
-
-    override suspend fun insertChecklistItem(item: ChecklistItem): Long =
-        checklistItemDao.insertItem(item.toEntity())
-
-    override suspend fun deleteChecklistItem(item: ChecklistItem) {
-        checklistItemDao.deleteItem(item.toEntity())
-    }
 
     override suspend fun toggleNoteCompletion(
         noteId: Int,

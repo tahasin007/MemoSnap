@@ -16,10 +16,7 @@ import com.android.memosnap.feature.note.domain.usecase.category.GetCategoriesUs
 import com.android.memosnap.feature.note.domain.usecase.category.GetCategoryByIdUseCase
 import com.android.memosnap.feature.note.domain.usecase.category.GetCategoryByNameUseCase
 import com.android.memosnap.feature.note.domain.usecase.category.InsertCategoryUseCase
-import com.android.memosnap.feature.note.domain.usecase.note.AddNote
-import com.android.memosnap.feature.note.domain.usecase.note.AddTagToNote
 import com.android.memosnap.feature.note.domain.usecase.note.ConvertNoteType
-import com.android.memosnap.feature.note.domain.usecase.note.DeleteChecklistItem
 import com.android.memosnap.feature.note.domain.usecase.note.DeleteNote
 import com.android.memosnap.feature.note.domain.usecase.note.GetChecklistItems
 import com.android.memosnap.feature.note.domain.usecase.note.GetChecklistProgressForNotes
@@ -29,9 +26,8 @@ import com.android.memosnap.feature.note.domain.usecase.note.GetNotes
 import com.android.memosnap.feature.note.domain.usecase.note.GetNotesByCategory
 import com.android.memosnap.feature.note.domain.usecase.note.GetTagLinksForNotes
 import com.android.memosnap.feature.note.domain.usecase.note.GetTagsByNoteId
-import com.android.memosnap.feature.note.domain.usecase.note.InsertChecklistItem
 import com.android.memosnap.feature.note.domain.usecase.note.NoteUseCases
-import com.android.memosnap.feature.note.domain.usecase.note.RemoveTagFromNote
+import com.android.memosnap.feature.note.domain.usecase.note.SaveNote
 import com.android.memosnap.feature.note.domain.usecase.note.SetNoteCategory
 import com.android.memosnap.feature.note.domain.usecase.note.SetNoteDueDate
 import com.android.memosnap.feature.note.domain.usecase.note.ToggleNoteCompletion
@@ -68,7 +64,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideNoteRepository(db: AppDatabase): NoteRepository {
-        return NoteRepositoryImpl(db.noteDao, db.checklistItemDao)
+        return NoteRepositoryImpl(db)
     }
 
     @Provides
@@ -86,15 +82,11 @@ object AppModule {
             getTagLinksForNotes = GetTagLinksForNotes(repository),
             getChecklistProgressForNotes = GetChecklistProgressForNotes(repository),
             deleteNote = DeleteNote(repository),
-            addNote = AddNote(repository),
+            saveNote = SaveNote(repository),
             getNote = GetNote(repository),
             getNotesByCategory = GetNotesByCategory(repository),
             getTagsByNoteId = GetTagsByNoteId(repository),
-            addTagToNote = AddTagToNote(repository),
-            removeTagFromNote = RemoveTagFromNote(repository),
             getChecklistItems = GetChecklistItems(repository),
-            insertChecklistItem = InsertChecklistItem(repository),
-            deleteChecklistItem = DeleteChecklistItem(repository),
             toggleNoteCompletion = ToggleNoteCompletion(repository),
             updateNotePriority = UpdateNotePriority(repository),
             setNoteDueDate = SetNoteDueDate(repository),

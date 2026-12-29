@@ -52,8 +52,6 @@ class AddEditNoteViewModel @Inject constructor(
     private var originalTagsByNoteId = listOf<NoteTag>()
 
     private var getNoteTagsJob: Job? = null
-    private var getTagsByNoteIdJob: Job? = null
-    private var getChecklistItemsJob: Job? = null
     private var getCategoriesJob: Job? = null
 
     init {
@@ -76,8 +74,6 @@ class AddEditNoteViewModel @Inject constructor(
 
         getNoteTags()
         getCategories()
-        getTagsByNoteId(noteId)
-        getChecklistItemsByNoteId(noteId)
     }
 
 
@@ -129,8 +125,17 @@ class AddEditNoteViewModel @Inject constructor(
         }
     }
 
-    // Check if the note has been edited
-    fun isNoteEdited(): Boolean {
+    fun canSave(): Boolean = hasContent() && isNoteEdited()
+
+    private fun hasContent(): Boolean {
+        val note = _noteState.value
+        return note.title.isNotBlank() ||
+                note.content.isNotBlank() ||
+                note.imageData != null ||
+                note.checklistItems.any { it.text.isNotBlank() }
+    }
+
+    private fun isNoteEdited(): Boolean {
         return originalNote?.let {
             val currentTags = _tagsByNoteId.value.tags
             val originalTags = originalTagsByNoteId
@@ -161,7 +166,7 @@ class AddEditNoteViewModel @Inject constructor(
                     imageEdited ||
                     tagsEdited ||
                     checklistEdited
-        } ?: _noteState.value.title.isNotBlank() && _noteState.value.content.isNotBlank()
+        } ?: true
     }
 
     private fun addTagToNote(tags: List<NoteTag>) {
@@ -186,6 +191,7 @@ class AddEditNoteViewModel @Inject constructor(
             _tagsByNoteId.value = _tagsByNoteId.value.copy(
                 tags = _tagsByNoteId.value.tags.filterNot { selected -> selected.id == tag.id }
             )
+            originalTagsByNoteId = originalTagsByNoteId.filterNot { it.id == tag.id }
         }
     }
 
@@ -217,38 +223,11 @@ class AddEditNoteViewModel @Inject constructor(
                     id = _noteState.value.id
                 )
 
-                val savedNoteId = noteUseCases.addNote(note).toInt()
-                val noteId = _noteState.value.id ?: savedNoteId
-
-                // Save checklist items (replace all existing items for this note)
-                val existingItems = noteUseCases.getChecklistItems(noteId).first()
-                existingItems.forEach { item ->
-                    noteUseCases.deleteChecklistItem(item)
-                }
-                if (_noteState.value.noteType == NoteType.CHECKLIST) {
-                    _noteState.value.checklistItems.forEachIndexed { index, item ->
-                        noteUseCases.insertChecklistItem(
-                            item.copy(
-                                noteId = noteId,
-                                sortOrder = index
-                            )
-                        )
-                    }
-                }
-
-                // Save tags delta
-                val currentTags = _tagsByNoteId.value.tags
-                val originalTags = originalTagsByNoteId
-
-                val addedTags = currentTags.filter { it !in originalTags }
-                addedTags.forEach { tag ->
-                    noteUseCases.addTagToNote(noteId, tag.id!!)
-                }
-
-                val removedTags = originalTags.filter { it !in currentTags }
-                removedTags.forEach { tag ->
-                    noteUseCases.removeTagFromNote(noteId, tag.id!!)
-                }
+                noteUseCases.saveNote(
+                    note = note,
+                    checklistItems = _noteState.value.checklistItems,
+                    tagIds = _tagsByNoteId.value.tags.mapNotNull { it.id }
+                )
                 _uiState.value = _uiState.value.copy(
                     isSaving = false,
                     shouldCloseScreen = true
@@ -394,9 +373,12 @@ class AddEditNoteViewModel @Inject constructor(
                 }
 
                 NoteType.REGULAR -> {
-                    val mergedContent = _noteState.value.checklistItems
+                    val itemsText = _noteState.value.checklistItems
                         .joinToString(separator = "\n") { it.text.trim() }
                         .trimEnd()
+                    val mergedContent = listOf(_noteState.value.content, itemsText)
+                        .filter { it.isNotBlank() }
+                        .joinToString(separator = "\n")
 
                     _noteState.value = _noteState.value.copy(
                         noteType = NoteType.REGULAR,
@@ -444,7 +426,15 @@ class AddEditNoteViewModel @Inject constructor(
         if (noteId != null && noteId != -1) {
             viewModelScope.launch {
                 noteUseCases.getNote(noteId)?.also { note ->
+                    // Read once: observing these would overwrite unsaved edits on any table change.
+                    val noteTags = noteUseCases.getTagsByNoteId(noteId).first()
+                    val checklistItems =
+                        normalizeChecklistItems(noteUseCases.getChecklistItems(noteId).first())
+
                     originalNote = note
+                    originalTagsByNoteId = noteTags
+                    originalChecklistItems = checklistItems
+                    _tagsByNoteId.value = _tagsByNoteId.value.copy(tags = noteTags)
                     _noteState.value = _noteState.value.copy(
                         title = note.title,
                         content = note.content,
@@ -460,6 +450,7 @@ class AddEditNoteViewModel @Inject constructor(
                         dueAt = note.dueAt,
                         reminderAt = note.reminderAt,
                         noteType = note.noteType,
+                        checklistItems = checklistItems,
                         id = noteId
                     )
                 }
@@ -477,25 +468,6 @@ class AddEditNoteViewModel @Inject constructor(
         getNoteTagsJob?.cancel()
         getNoteTagsJob = noteTagUseCases.getNoteTags().onEach { noteTags ->
             _tagsState.value = _tagsState.value.copy(tags = noteTags)
-        }.launchIn(viewModelScope)
-    }
-
-    private fun getTagsByNoteId(noteId: Int?) {
-        if (noteId == null || noteId == -1) return
-        getTagsByNoteIdJob?.cancel()
-        getTagsByNoteIdJob = noteUseCases.getTagsByNoteId(noteId).onEach {
-            _tagsByNoteId.value = _tagsByNoteId.value.copy(tags = it)
-            originalTagsByNoteId = it
-        }.launchIn(viewModelScope)
-    }
-
-    private fun getChecklistItemsByNoteId(noteId: Int?) {
-        if (noteId == null || noteId == -1) return
-        getChecklistItemsJob?.cancel()
-        getChecklistItemsJob = noteUseCases.getChecklistItems(noteId).onEach { items ->
-            val normalized = normalizeChecklistItems(items)
-            _noteState.value = _noteState.value.copy(checklistItems = normalized)
-            originalChecklistItems = normalized
         }.launchIn(viewModelScope)
     }
 
