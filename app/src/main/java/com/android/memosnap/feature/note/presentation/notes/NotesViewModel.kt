@@ -136,9 +136,7 @@ class NotesViewModel @Inject constructor(
             }
         }
 
-        val orderedNotes = visibleNotes.sortedByDescending { it.isPinned }
-
-        _state.value = _state.value.copy(notes = orderedNotes)
+        _state.value = _state.value.copy(notes = visibleNotes)
     }
 
     // Covers every note, not just the visible ones: tag search filters on this data.

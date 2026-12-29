@@ -15,6 +15,10 @@ class SaveNote(
         tagIds: List<Int>
     ): Int {
         val items = if (note.noteType == NoteType.CHECKLIST) checklistItems else emptyList()
-        return repository.saveNote(note, items, tagIds)
+        return repository.saveNote(
+            note.copy(updatedAt = System.currentTimeMillis()),
+            items,
+            tagIds
+        )
     }
 }

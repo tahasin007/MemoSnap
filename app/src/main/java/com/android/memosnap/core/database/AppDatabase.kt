@@ -1,5 +1,6 @@
 package com.android.memosnap.core.database
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -23,7 +24,8 @@ import com.android.memosnap.feature.note.data.source.NoteTagDao
         CategoryEntity::class,
         ChecklistItemEntity::class
     ],
-    version = 5
+    version = 6,
+    autoMigrations = [AutoMigration(from = 5, to = 6)]
 )
 @TypeConverters(NoteConverters::class)
 abstract class AppDatabase : RoomDatabase() {

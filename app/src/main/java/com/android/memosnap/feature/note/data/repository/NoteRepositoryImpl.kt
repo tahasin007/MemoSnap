@@ -2,11 +2,11 @@ package com.android.memosnap.feature.note.data.repository
 
 import androidx.room.withTransaction
 import com.android.memosnap.core.database.AppDatabase
-import com.android.memosnap.feature.note.data.model.NoteTagCrossRef
 import com.android.memosnap.feature.note.data.model.toDomain
 import com.android.memosnap.feature.note.data.model.toEntity
 import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.ChecklistProgress
+import com.android.memosnap.feature.note.domain.model.DeletedNote
 import com.android.memosnap.feature.note.domain.model.Note
 import com.android.memosnap.feature.note.domain.model.NotePriority
 import com.android.memosnap.feature.note.domain.model.NoteTag
@@ -68,13 +68,20 @@ class NoteRepositoryImpl(
         )
 
         dao.deleteTagLinksByNoteId(noteId)
-        dao.insertTagLinks(tagIds.map { NoteTagCrossRef(noteId = noteId, tagId = it) })
+        dao.insertTagLinks(noteId, tagIds)
 
         noteId
     }
 
-    override suspend fun deleteNote(note: Note) {
-        dao.deleteNote(note.toEntity())
+    override suspend fun deleteNote(noteId: Int): DeletedNote? = db.withTransaction {
+        val note = dao.getNoteById(noteId) ?: return@withTransaction null
+        val deleted = DeletedNote(
+            note = note.toDomain(),
+            checklistItems = checklistItemDao.getItems(noteId).map { it.toDomain() },
+            tagIds = dao.getTagIds(noteId)
+        )
+        dao.deleteNoteById(noteId)
+        deleted
     }
 
     override fun getTagsByNoteId(noteId: Int): Flow<List<NoteTag>> =

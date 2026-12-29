@@ -3,6 +3,7 @@ package com.android.memosnap.core.database
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
 import com.android.memosnap.DatabaseTest
+import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.NoteTag
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -47,7 +48,7 @@ class AppDatabaseTest : DatabaseTest() {
     fun `a new note does not inherit the tags of a deleted note`() {
         val tag = insertTag("private")
         val deletedId = insertNote(note("Old"), tagIds = listOf(tag.id!!))
-        runBlocking { noteRepository.deleteNote(noteRepository.getNoteById(deletedId)!!) }
+        runBlocking { noteRepository.deleteNote(deletedId) }
 
         val newId = insertNote(note("New"))
 
@@ -70,7 +71,8 @@ class AppDatabaseTest : DatabaseTest() {
         val id = insertNote(note("Original"))
 
         assertThrows(SQLiteConstraintException::class.java) {
-            insertNote(note("Changed", id = id), tagIds = listOf(999))
+            val duplicateIds = List(2) { ChecklistItem(noteId = id, text = "Item", id = 7) }
+            insertNote(note("Changed", id = id), duplicateIds)
         }
 
         assertEquals("Original", runBlocking { noteRepository.getNoteById(id) }?.title)

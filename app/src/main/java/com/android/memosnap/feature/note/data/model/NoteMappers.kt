@@ -18,6 +18,7 @@ fun NoteEntity.toDomain(): Note {
         dueAt = dueAt,
         reminderAt = reminderAt,
         noteType = noteType,
+        updatedAt = updatedAt,
         id = id
     )
 }
@@ -38,6 +39,7 @@ fun Note.toEntity(): NoteEntity {
         dueAt = dueAt,
         reminderAt = reminderAt,
         noteType = noteType,
+        updatedAt = updatedAt,
         id = id
     )
 }

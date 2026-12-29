@@ -15,6 +15,7 @@ data class Note(
     val dueAt: Long? = null,
     val reminderAt: Long? = null,
     val noteType: NoteType = NoteType.REGULAR,
+    val updatedAt: Long = 0,
     val id: Int? = null
 ) {
     override fun equals(other: Any?): Boolean {
@@ -35,6 +36,7 @@ data class Note(
                 dueAt == other.dueAt &&
                 reminderAt == other.reminderAt &&
                 noteType == other.noteType &&
+                updatedAt == other.updatedAt &&
                 (imageData?.contentEquals(other.imageData ?: byteArrayOf())
                     ?: (other.imageData == null))
     }
@@ -54,6 +56,7 @@ data class Note(
         result = 31 * result + (dueAt?.hashCode() ?: 0)
         result = 31 * result + (reminderAt?.hashCode() ?: 0)
         result = 31 * result + noteType.hashCode()
+        result = 31 * result + updatedAt.hashCode()
         result = 31 * result + (id ?: 0)
         return result
     }

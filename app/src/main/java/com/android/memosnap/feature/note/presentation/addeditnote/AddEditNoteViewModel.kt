@@ -12,6 +12,7 @@ import com.android.memosnap.feature.note.domain.model.NotePriority
 import com.android.memosnap.feature.note.domain.model.NoteTag
 import com.android.memosnap.feature.note.domain.model.NoteType
 import com.android.memosnap.feature.note.domain.usecase.category.CategoryUseCases
+import com.android.memosnap.feature.note.domain.usecase.note.NoteDeletion
 import com.android.memosnap.feature.note.domain.usecase.note.NoteUseCases
 import com.android.memosnap.feature.note.domain.usecase.notetag.NoteTagUseCases
 import com.android.memosnap.feature.note.presentation.shared.state.NoteTagsState
@@ -29,6 +30,7 @@ class AddEditNoteViewModel @Inject constructor(
     private val noteUseCases: NoteUseCases,
     private val categoryUseCases: CategoryUseCases,
     private val noteTagUseCases: NoteTagUseCases,
+    private val noteDeletion: NoteDeletion,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -397,29 +399,8 @@ class AddEditNoteViewModel @Inject constructor(
     }
 
     private fun deleteNote() {
-        if (_noteState.value.id != null) {
-            viewModelScope.launch {
-                noteUseCases.deleteNote(
-                    Note(
-                        title = _noteState.value.title,
-                        content = _noteState.value.content,
-                        dateCreated = _noteState.value.dateCreated,
-                        color = _noteState.value.color,
-                        isPinned = _noteState.value.isPinned,
-                        isArchived = _noteState.value.isArchived,
-                        imageData = _noteState.value.imageData,
-                        categoryId = _noteState.value.categoryId,
-                        priority = _noteState.value.priority,
-                        isCompleted = _noteState.value.isCompleted,
-                        completedAt = _noteState.value.completedAt,
-                        dueAt = _noteState.value.dueAt,
-                        reminderAt = _noteState.value.reminderAt,
-                        noteType = _noteState.value.noteType,
-                        id = _noteState.value.id
-                    )
-                )
-            }
-        }
+        val noteId = _noteState.value.id ?: return
+        viewModelScope.launch { noteDeletion.delete(noteId) }
     }
 
     private fun setNoteState(noteId: Int?) {

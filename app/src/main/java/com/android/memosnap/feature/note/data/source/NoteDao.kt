@@ -1,14 +1,11 @@
 package com.android.memosnap.feature.note.data.source
 
 import androidx.room.Dao
-import androidx.room.Delete
-import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
 import androidx.room.Upsert
 import com.android.memosnap.feature.note.data.model.NoteEntity
-import com.android.memosnap.feature.note.data.model.NoteTagCrossRef
 import com.android.memosnap.feature.note.data.model.NoteTagEntity
 import com.android.memosnap.feature.note.domain.model.ChecklistProgress
 import com.android.memosnap.feature.note.domain.model.NotePriority
@@ -21,7 +18,7 @@ interface NoteDao {
 
     // ── Basic CRUD ────────────────────────────────────────────────────────────
 
-    @Query("SELECT * FROM note")
+    @Query("SELECT * FROM note ORDER BY isPinned DESC, updatedAt DESC, id DESC")
     fun getNotes(): Flow<List<NoteEntity>>
 
     @Query("SELECT * FROM note WHERE id = :id")
@@ -31,8 +28,8 @@ interface NoteDao {
     @Upsert
     suspend fun upsertNote(note: NoteEntity): Long
 
-    @Delete
-    suspend fun deleteNote(note: NoteEntity)
+    @Query("DELETE FROM note WHERE id = :id")
+    suspend fun deleteNoteById(id: Int)
 
     // ── Filtered queries ──────────────────────────────────────────────────────
 
@@ -70,6 +67,7 @@ interface NoteDao {
                     WHERE c.noteId = n.id AND c.tagId = :tagId
                 )
               )
+        ORDER BY n.isPinned DESC, n.updatedAt DESC, n.id DESC
         """
     )
     fun getFilteredNotes(
@@ -134,8 +132,12 @@ interface NoteDao {
     )
     fun getTagsByNoteId(noteId: Int): Flow<List<NoteTagEntity>>
 
-    @Insert
-    suspend fun insertTagLinks(links: List<NoteTagCrossRef>)
+    @Query("SELECT tagId FROM NoteTagCrossRef WHERE noteId = :noteId")
+    suspend fun getTagIds(noteId: Int): List<Int>
+
+    /** Skips tags that no longer exist. */
+    @Query("INSERT INTO NoteTagCrossRef SELECT :noteId, id FROM notetag WHERE id IN (:tagIds)")
+    suspend fun insertTagLinks(noteId: Int, tagIds: List<Int>)
 
     @Query("DELETE FROM NoteTagCrossRef WHERE noteId = :noteId")
     suspend fun deleteTagLinksByNoteId(noteId: Int)

@@ -2,6 +2,7 @@ package com.android.memosnap.feature.note.domain.repository
 
 import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.ChecklistProgress
+import com.android.memosnap.feature.note.domain.model.DeletedNote
 import com.android.memosnap.feature.note.domain.model.Note
 import com.android.memosnap.feature.note.domain.model.NotePriority
 import com.android.memosnap.feature.note.domain.model.NoteTag
@@ -31,7 +32,8 @@ interface NoteRepository {
 
     suspend fun saveNote(note: Note, checklistItems: List<ChecklistItem>, tagIds: List<Int>): Int
 
-    suspend fun deleteNote(note: Note)
+    /** Returns what was deleted, or null if there is no such note. */
+    suspend fun deleteNote(noteId: Int): DeletedNote?
 
     fun getTagsByNoteId(noteId: Int): Flow<List<NoteTag>>
 

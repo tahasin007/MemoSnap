@@ -17,7 +17,7 @@ import com.android.memosnap.feature.note.domain.usecase.category.GetCategoryById
 import com.android.memosnap.feature.note.domain.usecase.category.GetCategoryByNameUseCase
 import com.android.memosnap.feature.note.domain.usecase.category.InsertCategoryUseCase
 import com.android.memosnap.feature.note.domain.usecase.note.ConvertNoteType
-import com.android.memosnap.feature.note.domain.usecase.note.DeleteNote
+import com.android.memosnap.feature.note.domain.usecase.note.NoteDeletion
 import com.android.memosnap.feature.note.domain.usecase.note.GetChecklistItems
 import com.android.memosnap.feature.note.domain.usecase.note.GetChecklistProgress
 import com.android.memosnap.feature.note.domain.usecase.note.GetFilteredNotes
@@ -85,7 +85,6 @@ object AppModule {
             getFilteredNotes = GetFilteredNotes(repository),
             getTagLinks = GetTagLinks(repository),
             getChecklistProgress = GetChecklistProgress(repository),
-            deleteNote = DeleteNote(repository),
             saveNote = SaveNote(repository),
             getNote = GetNote(repository),
             getNotesByCategory = GetNotesByCategory(repository),
@@ -98,6 +97,10 @@ object AppModule {
             convertNoteType = ConvertNoteType(repository)
         )
     }
+
+    @Provides
+    @Singleton
+    fun provideNoteDeletion(repository: NoteRepository): NoteDeletion = NoteDeletion(repository)
 
     @Provides
     @Singleton

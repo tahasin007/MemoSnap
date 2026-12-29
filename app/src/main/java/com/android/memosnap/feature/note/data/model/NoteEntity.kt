@@ -28,6 +28,7 @@ data class NoteEntity(
         name = "noteType",
         defaultValue = "REGULAR"
     ) val noteType: NoteType = NoteType.REGULAR,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
     @PrimaryKey val id: Int? = null
 )
 

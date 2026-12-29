@@ -12,6 +12,9 @@ interface ChecklistItemDao {
     @Query("SELECT * FROM checklist_item WHERE noteId = :noteId ORDER BY sortOrder ASC")
     fun getItemsByNoteId(noteId: Int): Flow<List<ChecklistItemEntity>>
 
+    @Query("SELECT * FROM checklist_item WHERE noteId = :noteId ORDER BY sortOrder ASC")
+    suspend fun getItems(noteId: Int): List<ChecklistItemEntity>
+
     @Insert
     suspend fun insertItems(items: List<ChecklistItemEntity>)
 

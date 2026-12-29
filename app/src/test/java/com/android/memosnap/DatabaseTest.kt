@@ -34,6 +34,7 @@ abstract class DatabaseTest {
     protected val noteRepository by lazy { AppModule.provideNoteRepository(db) }
     protected val tagRepository by lazy { AppModule.provideNoteTagRepository(db) }
     protected val categoryRepository by lazy { AppModule.provideCategoryRepository(db) }
+    protected val noteDeletion by lazy { AppModule.provideNoteDeletion(noteRepository) }
 
     private val viewModels = mutableListOf<ViewModel>()
 
@@ -52,6 +53,7 @@ abstract class DatabaseTest {
         AppModule.provideNoteUseCases(noteRepository),
         AppModule.provideCategoryUseCases(categoryRepository),
         AppModule.provideNoteTagUseCases(tagRepository),
+        noteDeletion,
         SavedStateHandle(mapOf("noteId" to noteId))
     ).also {
         viewModels += it

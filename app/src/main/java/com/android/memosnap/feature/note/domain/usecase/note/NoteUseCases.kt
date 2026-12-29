@@ -5,7 +5,6 @@ data class NoteUseCases(
     val getFilteredNotes: GetFilteredNotes,
     val getTagLinks: GetTagLinks,
     val getChecklistProgress: GetChecklistProgress,
-    val deleteNote: DeleteNote,
     val saveNote: SaveNote,
     val getNote: GetNote,
     val getNotesByCategory: GetNotesByCategory,
