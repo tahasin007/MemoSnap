@@ -20,6 +20,7 @@ import com.android.memosnap.feature.note.domain.usecase.note.SaveNote
 import com.android.memosnap.feature.note.domain.repository.NoteRepository
 import com.android.memosnap.feature.note.domain.repository.NoteTagRepository
 import com.android.memosnap.feature.note.presentation.shared.state.NoteTagsState
+import com.android.memosnap.feature.note.util.Markdown
 import com.android.memosnap.feature.note.util.NoteUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -349,7 +350,8 @@ class AddEditNoteViewModel @Inject constructor(
                 NoteType.CHECKLIST -> {
                     val lines = _noteState.value.content
                         .lineSequence()
-                        .map { it.trim() }
+                        // Items of a list become items of the checklist, without their bullets.
+                        .map { it.removePrefix(Markdown.prefixOf(it)?.text.orEmpty()).trim() }
                         .filter { it.isNotEmpty() }
                         .toList()
 

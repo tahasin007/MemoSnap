@@ -108,6 +108,7 @@ private fun ChecklistItemRow(
             text = item.text,
             hint = "",
             onValueChange = { onEdit(item.copy(text = it)) },
+            hasMarkdown = true,
             textStyle = MaterialTheme.typography.bodyLarge.copy(
                 textDecoration = if (item.isCompleted) TextDecoration.LineThrough else null
             ),

@@ -42,6 +42,12 @@
     <!-- Editor -->
     <string name="title_hint">Title</string>
     <string name="body_hint">Add note</string>
+    <string name="format_bold">Bold</string>
+    <string name="format_italic">Italic</string>
+    <string name="format_strikethrough">Strikethrough</string>
+    <string name="format_heading">Heading</string>
+    <string name="format_bullets">Bulleted list</string>
+    <string name="format_numbers">Numbered list</string>
     <plurals name="characters">
         <item quantity="one">%1$d character</item>
         <item quantity="other">%1$d characters</item>

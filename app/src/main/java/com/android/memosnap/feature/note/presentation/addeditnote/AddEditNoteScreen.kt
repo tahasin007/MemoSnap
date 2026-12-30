@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,9 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -46,11 +49,13 @@ import com.android.memosnap.feature.note.presentation.addeditnote.components.Che
 import com.android.memosnap.feature.note.presentation.addeditnote.components.ColorPickerSheet
 import com.android.memosnap.feature.note.presentation.addeditnote.components.DueDatePicker
 import com.android.memosnap.feature.note.presentation.addeditnote.components.DueDateRow
+import com.android.memosnap.feature.note.presentation.addeditnote.components.FormattingBar
 import com.android.memosnap.feature.note.presentation.addeditnote.components.NoteMetadataRow
 import com.android.memosnap.feature.note.presentation.addeditnote.components.NoteTextField
 import com.android.memosnap.feature.note.presentation.addeditnote.components.SelectedImagePreview
 import com.android.memosnap.feature.note.presentation.addeditnote.components.TagListPopup
 import com.android.memosnap.feature.note.presentation.addeditnote.components.TagListView
+import com.android.memosnap.feature.note.util.Markdown
 import com.android.memosnap.feature.note.util.NoteUtils
 
 @Composable
@@ -94,6 +99,15 @@ fun AddEditNoteScreen(
         }
     }
 
+    var body by remember { mutableStateOf(TextFieldValue(note.content)) }
+    if (body.text != note.content) body = body.copy(text = note.content)
+    var isBodyFocused by remember { mutableStateOf(false) }
+    val changeBody = { value: TextFieldValue ->
+        val isEdited = value.text != body.text
+        body = value
+        if (isEdited) viewModel.onEvent(AddEditNoteEvent.EnteredBody(value.text))
+    }
+
     val noteColor by animateColorAsState(NoteColor.of(note.color).themed, label = "noteColor")
 
     Scaffold(
@@ -112,7 +126,22 @@ fun AddEditNoteScreen(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(LocalSnackbarHostState.current, Modifier.imePadding()) },
+        bottomBar = {
+            if (isBodyFocused) {
+                FormattingBar(
+                    value = body,
+                    onValueChange = changeBody,
+                    modifier = Modifier
+                        .imePadding()
+                        .navigationBarsPadding()
+                )
+            }
+        },
+        snackbarHost = {
+            // The bottom bar already keeps the message above the keyboard.
+            val modifier = if (isBodyFocused) Modifier else Modifier.imePadding()
+            SnackbarHost(LocalSnackbarHostState.current, modifier)
+        },
         containerColor = noteColor,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) { padding ->
@@ -145,7 +174,7 @@ fun AddEditNoteScreen(
 
             NoteMetadataRow(
                 dateCreated = note.dateCreated,
-                contentLength = NoteUtils.getTotalCharacters(note.content)
+                contentLength = NoteUtils.getTotalCharacters(Markdown.plainText(note.content))
             )
 
             HorizontalDivider(color = LocalContentColor.current.copy(alpha = 0.3f))
@@ -166,9 +195,11 @@ fun AddEditNoteScreen(
             }
 
             NoteTextField(
-                text = note.content,
+                value = body,
                 hint = stringResource(R.string.body_hint),
-                onValueChange = { viewModel.onEvent(AddEditNoteEvent.EnteredBody(it)) }
+                onValueChange = { changeBody(it.continueListAfter(body)) },
+                hasMarkdown = true,
+                modifier = Modifier.onFocusChanged { isBodyFocused = it.isFocused }
             )
 
             if (note.noteType == NoteType.CHECKLIST) {

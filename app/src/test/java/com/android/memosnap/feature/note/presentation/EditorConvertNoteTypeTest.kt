@@ -31,4 +31,17 @@ class EditorConvertNoteTypeTest : DatabaseTest() {
 
         assertEquals("Milk\nEggs", editor.noteState.value.content)
     }
+
+    @Test
+    fun `converting a list to a checklist drops the bullets but keeps other formatting`() {
+        val editor = editorViewModel()
+        editor.onEvent(AddEditNoteEvent.EnteredBody("- Milk\n2. **Eggs**\nBread"))
+
+        editor.onEvent(AddEditNoteEvent.ConvertNoteType(NoteType.CHECKLIST))
+
+        assertEquals(
+            listOf("Milk", "**Eggs**", "Bread"),
+            editor.noteState.value.checklistItems.map { it.text }
+        )
+    }
 }

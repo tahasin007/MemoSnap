@@ -96,6 +96,19 @@ class ScreensTest : DatabaseTest() {
     }
 
     @Test
+    fun `the formatting bar appears while editing the text`() {
+        val editor = editorViewModel(insertNote(note("Report", content = "**Done**")))
+        show { AddEditNoteScreen(rememberNavController(), editor) }
+
+        compose.onNodeWithContentDescription("Bold").assertDoesNotExist()
+        compose.onNode(hasSetTextAction() and hasText("Done")).performClick()
+        compose.onNodeWithContentDescription("Heading").performClick()
+
+        assertEquals("# **Done**", editor.noteState.value.content)
+        assertControlsHaveNames()
+    }
+
+    @Test
     fun `the undo message does not cover the create button`() {
         val home = notesViewModel()
         show {

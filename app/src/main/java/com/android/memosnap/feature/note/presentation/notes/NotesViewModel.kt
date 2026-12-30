@@ -10,6 +10,7 @@ import com.android.memosnap.feature.note.domain.repository.NoteRepository
 import com.android.memosnap.feature.note.domain.repository.NoteTagRepository
 import com.android.memosnap.feature.note.domain.usecase.note.ToggleNoteCompletion
 import com.android.memosnap.feature.note.presentation.shared.state.NotesState
+import com.android.memosnap.feature.note.util.Markdown
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
@@ -125,7 +126,8 @@ class NotesViewModel @Inject constructor(
         } else {
             sourceNotes.filter { note ->
                 note.title.contains(query, ignoreCase = true) ||
-                        note.content.contains(query, ignoreCase = true)
+                        note.content.contains(query, ignoreCase = true) ||
+                        Markdown.plainText(note.content).contains(query, ignoreCase = true)
             }
         }
 

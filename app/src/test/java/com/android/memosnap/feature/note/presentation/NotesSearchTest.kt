@@ -66,4 +66,11 @@ class NotesSearchTest : DatabaseTest() {
             mapOf(id to ChecklistProgress(noteId = id, total = 2, completed = 1))
         ) { notes.state.value.checklistProgressByNoteId }
     }
+
+    @Test
+    fun `text is found across its formatting`() {
+        insertNote(note("Trip", content = "Pack the **big** tent"))
+
+        notesViewModel().assertSearch("the big tent", "Trip")
+    }
 }
