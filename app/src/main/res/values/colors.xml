@@ -2,4 +2,7 @@
 <resources>
     <!-- The theme's surface color, shown while the app starts. -->
     <color name="window_background">#FFFFFF</color>
+
+    <color name="launcher_paper">#FFFFFF</color>
+    <color name="launcher_ink">#16213A</color>
 </resources>

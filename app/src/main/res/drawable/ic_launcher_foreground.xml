@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything is inside the middle 66dp, which no launcher cuts off. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.125"
+        android:scaleY="0.125"
+        android:translateX="21"
+        android:translateY="21.56">
+        <!-- Sheet -->
+        <path
+            android:pathData="M290,119 H362 A34,34 0 0 1 396,153 V329 L298,427 H166 A34,34 0 0 1 132,393 V153 A34,34 0 0 1 166,119 H238"
+            android:strokeWidth="17.5"
+            android:strokeColor="@color/launcher_ink"
+            android:strokeLineJoin="round" />
+        <!-- Folded corner -->
+        <path
+            android:pathData="M298,427 V363 A34,34 0 0 1 332,329 H396"
+            android:strokeWidth="17.5"
+            android:strokeColor="@color/launcher_ink"
+            android:strokeLineJoin="round" />
+        <!-- Pin -->
+        <path
+            android:pathData="M238,119 A26,26 0 1 1 290,119 A26,26 0 1 1 238,119 Z"
+            android:strokeWidth="17.5"
+            android:strokeColor="@color/launcher_ink" />
+        <!-- Handwriting -->
+        <path
+            android:pathData="M176,234 C192,218 203,215 210,215 C228,215 232,233 248,233 C262,233 266,215 281,215 C298,215 302,233 320,233 C334,233 345,222 352,215"
+            android:strokeWidth="17.5"
+            android:strokeColor="@color/launcher_ink"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M176,278 C192,262 201,259 210,259 C228,259 232,278 249,278 C264,278 274,268 282,260"
+            android:strokeWidth="17.5"
+            android:strokeColor="@color/launcher_ink"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
