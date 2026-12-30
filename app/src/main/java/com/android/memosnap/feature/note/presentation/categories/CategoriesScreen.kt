@@ -2,7 +2,6 @@ package com.android.memosnap.feature.note.presentation.categories
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,10 +14,10 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,11 +29,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.android.memosnap.R
 import com.android.memosnap.core.component.EmptyNoteView
+import com.android.memosnap.core.component.LocalSnackbarHostState
 import com.android.memosnap.feature.note.domain.model.Category
 import com.android.memosnap.feature.note.presentation.components.BackTitleAppBar
 
@@ -49,27 +51,28 @@ fun CategoriesScreen(
 
     Scaffold(
         topBar = {
-            BackTitleAppBar(title = "Categories", onBackClick = { navController.popBackStack() })
+            BackTitleAppBar(
+                title = stringResource(R.string.categories),
+                onBackClick = { navController.popBackStack() }
+            )
         },
+        snackbarHost = { SnackbarHost(LocalSnackbarHostState.current) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                text = { Text("New category") },
+                text = { Text(stringResource(R.string.new_category)) },
                 // The button hides its text from screen readers, so the icon has to name it.
-                icon = { Icon(Icons.Filled.Add, contentDescription = "New category") },
+                icon = { Icon(Icons.Filled.Add, stringResource(R.string.new_category)) },
                 onClick = { editedCategory = Category(name = "") },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             )
-        },
-        containerColor = MaterialTheme.colorScheme.surface
+        }
     ) { padding ->
         if (categories?.isEmpty() == true) {
             EmptyNoteView(
-                title = "No categories",
-                description = "Create one to group your notes.",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
+                title = stringResource(R.string.no_categories_title),
+                description = stringResource(R.string.no_categories_description),
+                modifier = Modifier.padding(padding)
             )
         }
         LazyColumn(
@@ -102,18 +105,18 @@ fun CategoriesScreen(
     categoryToDelete?.let { category ->
         AlertDialog(
             onDismissRequest = { categoryToDelete = null },
-            title = { Text("Delete category") },
-            text = { Text("Delete \"${category.name}\"? Its notes are kept, without a category.") },
+            title = { Text(stringResource(R.string.delete_category)) },
+            text = { Text(stringResource(R.string.delete_category_question, category.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.delete(category)
                         categoryToDelete = null
                     }
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { categoryToDelete = null }) { Text("Cancel") }
+                TextButton(onClick = { categoryToDelete = null }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
@@ -130,14 +133,13 @@ private fun CategoryRow(
         trailingContent = {
             Row {
                 IconButton(onClick = onRenameClick) {
-                    Icon(Icons.Outlined.Edit, contentDescription = "Rename ${category.name}")
+                    Icon(Icons.Outlined.Edit, stringResource(R.string.rename_named_category, category.name))
                 }
                 IconButton(onClick = onDeleteClick) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "Delete ${category.name}")
+                    Icon(Icons.Outlined.Delete, stringResource(R.string.delete_named_category, category.name))
                 }
             }
-        },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface)
+        }
     )
 }
 
@@ -155,16 +157,22 @@ private fun CategoryNameDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (category.id == null) "New category" else "Rename category") },
+        title = { 
+            Text(
+                stringResource(
+                    if (category.id == null) R.string.new_category else R.string.rename_category
+                )
+            )
+         },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Name") },
+                label = { Text(stringResource(R.string.category_name)) },
                 singleLine = true,
                 isError = taken,
                 supportingText = if (taken) {
-                    { Text("Category already exists") }
+                    { Text(stringResource(R.string.category_exists)) }
                 } else {
                     null
                 },
@@ -173,9 +181,9 @@ private fun CategoryNameDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank() && !taken) {
-                Text("Save")
+                Text(stringResource(R.string.save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }

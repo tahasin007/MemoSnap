@@ -17,6 +17,5 @@ data class NotesState(
     val typeFilter: NoteType? = null,
     val completionFilter: Boolean? = null,
     val pinnedOnly: Boolean = false,
-    val smartSectionsEnabled: Boolean = false,
     val searchQuery: String = ""
 )

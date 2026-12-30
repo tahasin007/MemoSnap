@@ -2,6 +2,7 @@ package com.android.memosnap.feature.note.presentation
 
 import android.net.Uri
 import com.android.memosnap.DatabaseTest
+import com.android.memosnap.R
 import com.android.memosnap.core.image.ImageStore
 import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.Note
@@ -87,7 +88,7 @@ class EditorAutosaveTest : DatabaseTest() {
         val notAnImage = File.createTempFile("broken", ".jpg", app.cacheDir)
         editor.onEvent(AddEditNoteEvent.AddImage(Uri.fromFile(notAnImage)))
         awaitSaves()
-        assertEquals("Could not add the image.", editor.uiState.value.userMessage)
+        assertEquals(R.string.add_image_failed, editor.uiState.value.userMessage)
         close(editor)
         assertEquals(emptyList<Note>(), savedNotes())
     }

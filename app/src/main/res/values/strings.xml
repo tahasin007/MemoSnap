@@ -1,3 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MemoSnap</string>
+
+    <!-- General -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="ok">OK</string>
+    <string name="save">Save</string>
+    <string name="undo">Undo</string>
+    <string name="more_options">More options</string>
+
+    <!-- Home -->
+    <string name="create_note">Create note</string>
+    <string name="search_hint">Search notes or #tag</string>
+    <string name="clear_search">Clear search</string>
+    <string name="filter_all">All</string>
+    <string name="no_notes_title">No notes yet</string>
+    <string name="no_notes_description">Capture your first thought and keep it organized.</string>
+    <string name="no_matches_title">No matching notes</string>
+    <string name="no_matches_description">Try clearing search or filters.</string>
+    <string name="note_deleted">Note deleted</string>
+
+    <!-- Note cards -->
+    <string name="pinned">Pinned</string>
+    <string name="mark_as_done">Mark as done</string>
+    <string name="note_image">Note image</string>
+    <string name="due_date_value">Due %1$s</string>
+    <!-- Completed checklist items of all items, such as 2/5 done -->
+    <string name="checklist_progress">%1$d/%2$d done</string>
+    <!-- A tag, such as #work -->
+    <string name="tag_name">#%1$s</string>
+    <!-- How many more tags a note has than are shown -->
+    <string name="more_tags">+%1$d</string>
+
+    <!-- Archive -->
+    <string name="archived_notes">Archived notes</string>
+    <string name="no_archived_notes_title">No archived notes</string>
+    <string name="no_archived_notes_description">Notes you archive will appear here.</string>
+
+    <!-- Editor -->
+    <string name="title_hint">Title</string>
+    <string name="body_hint">Add note</string>
+    <plurals name="characters">
+        <item quantity="one">%1$d character</item>
+        <item quantity="other">%1$d characters</item>
+    </plurals>
+    <string name="category">Category</string>
+    <string name="no_category">None</string>
+    <string name="priority_value">Priority: %1$s</string>
+    <string name="priority_none">None</string>
+    <string name="priority_low">Low</string>
+    <string name="priority_medium">Medium</string>
+    <string name="priority_high">High</string>
+    <string name="change_color">Change color</string>
+    <string name="add_image">Add image</string>
+    <string name="remove_image">Remove image</string>
+    <string name="due_date">Due date</string>
+    <string name="remove_due_date">Remove due date</string>
+    <string name="convert_to_checklist">Convert to checklist</string>
+    <string name="convert_to_note">Convert to note</string>
+    <string name="pin">Pin</string>
+    <string name="unpin">Unpin</string>
+    <string name="archive">Archive</string>
+    <string name="unarchive">Unarchive</string>
+    <string name="save_failed">Could not save your changes.</string>
+    <string name="add_image_failed">Could not add the image.</string>
+
+    <!-- Checklist -->
+    <string name="add_item">Add item</string>
+    <string name="unnamed_item">Empty item</string>
+    <string name="move_item_up">Move %1$s up</string>
+    <string name="move_item_down">Move %1$s down</string>
+    <string name="remove_item">Remove %1$s</string>
+
+    <!-- Tags -->
+    <string name="tags">Tags</string>
+    <string name="tags_description">Select tags for this note or create a new one.</string>
+    <string name="new_tag">New tag</string>
+    <string name="create_tag">Create tag</string>
+    <string name="tag_exists">Tag already exists</string>
+    <string name="no_tags_title">No tags yet</string>
+    <string name="no_tags_description">Create your first tag above to organize notes.</string>
+    <string name="remove_tag">Remove tag</string>
+    <string name="delete_tag">Delete tag</string>
+    <string name="delete_named_tag">Delete tag %1$s</string>
+    <string name="delete_tag_question">Delete \"%1$s\" from all notes?</string>
+
+    <!-- Categories -->
+    <string name="categories">Categories</string>
+    <string name="new_category">New category</string>
+    <string name="rename_category">Rename category</string>
+    <string name="delete_category">Delete category</string>
+    <string name="category_name">Name</string>
+    <string name="category_exists">Category already exists</string>
+    <string name="rename_named_category">Rename %1$s</string>
+    <string name="delete_named_category">Delete %1$s</string>
+    <string name="delete_category_question">Delete \"%1$s\"? Its notes are kept, without a category.</string>
+    <string name="no_categories_title">No categories</string>
+    <string name="no_categories_description">Create one to group your notes.</string>
+
+    <!-- Note colors, read aloud in the color picker -->
+    <string name="color_pink">Pink</string>
+    <string name="color_red">Red</string>
+    <string name="color_coral">Coral</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_slate">Slate</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_lavender">Lavender</string>
+    <string name="color_teal">Teal</string>
 </resources>

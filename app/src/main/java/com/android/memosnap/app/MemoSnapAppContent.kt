@@ -1,61 +1,39 @@
 package com.android.memosnap.app
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
+import com.android.memosnap.R
+import com.android.memosnap.core.component.LocalSnackbarHostState
 import com.android.memosnap.core.navigation.MyAppNavHost
 
 @Composable
 fun MemoSnapAppContent(
     undoDeleteViewModel: UndoDeleteViewModel = hiltViewModel()
 ) {
-    val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val deletedNote by undoDeleteViewModel.undoable.collectAsStateWithLifecycle()
-    val view = LocalView.current
-    val context = LocalContext.current
-    val surface = MaterialTheme.colorScheme.surface
-    val useDarkIcons = surface.luminance() > 0.5f
-    val activity = remember(context) { context.findActivity() }
-
-    SideEffect {
-        activity?.window?.let { window ->
-            WindowInsetsControllerCompat(window, view).apply {
-                isAppearanceLightStatusBars = useDarkIcons
-                isAppearanceLightNavigationBars = useDarkIcons
-            }
-        }
-    }
+    val noteDeleted = stringResource(R.string.note_deleted)
+    val undo = stringResource(R.string.undo)
 
     LaunchedEffect(deletedNote) {
         val deleted = deletedNote ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
-            message = "Note deleted",
-            actionLabel = "Undo",
+            message = noteDeleted,
+            actionLabel = undo,
             withDismissAction = true,
             duration = SnackbarDuration.Long
         )
@@ -65,27 +43,13 @@ fun MemoSnapAppContent(
         }
     }
 
-    Scaffold(
-        snackbarHost = {
-            SnackbarHost(snackbarHostState, Modifier.navigationBarsPadding())
-        },
-        // Every screen handles the system bars itself.
-        contentWindowInsets = WindowInsets(0)
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+    CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
+        // Visible between two screens during a transition.
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface
         ) {
-            MyAppNavHost(navController = navController)
+            MyAppNavHost(navController = rememberNavController())
         }
-    }
-}
-
-private tailrec fun Context.findActivity(): Activity? {
-    return when (this) {
-        is Activity -> this
-        is ContextWrapper -> baseContext.findActivity()
-        else -> null
     }
 }

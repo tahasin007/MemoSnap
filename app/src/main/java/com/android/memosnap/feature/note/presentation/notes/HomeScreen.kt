@@ -1,359 +1,180 @@
 package com.android.memosnap.feature.note.presentation.notes
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.navigation.NavHostController
+import androidx.navigation.NavController
+import com.android.memosnap.R
 import com.android.memosnap.core.component.EmptyNoteView
+import com.android.memosnap.core.component.LocalSnackbarHostState
 import com.android.memosnap.core.screens.Screen
-import com.android.memosnap.feature.note.domain.model.NoteType
+import com.android.memosnap.core.screens.openEditor
+import com.android.memosnap.feature.note.domain.model.Category
 import com.android.memosnap.feature.note.presentation.notes.components.HomeScreenAppBar
-import com.android.memosnap.feature.note.presentation.notes.components.NoteCard
-import java.util.Calendar
+import com.android.memosnap.feature.note.presentation.notes.components.NotesStaggeredGrid
+
+/** The height of the button and its margin, so that the last note can be scrolled above it. */
+private val FloatingButtonSpace = 88.dp
 
 @Composable
 fun HomeScreen(
-    navController: NavHostController,
+    navController: NavController,
     viewModel: NotesViewModel = hiltViewModel()
 ) {
-    val noteState = viewModel.state.value
-    val hasNotes = noteState.notes.isNotEmpty()
-    val hasActiveFilters = noteState.categoryFilter != null || noteState.searchQuery.isNotBlank()
-    val onCreateNoteClick = {
-        navController.navigate(
-            Screen.AddEditNote.route +
-                    "?noteType=${NoteType.REGULAR.name}&createMode=NOTE"
-        )
-    }
+    val state = viewModel.state.value
+    val isFiltered = state.categoryFilter != null || state.searchQuery.isNotBlank()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
-        HomeScreenAppBar(
-            onCategoriesClick = { navController.navigate(Screen.Categories.route) },
-            onArchiveClick = { navController.navigate(Screen.ArchivedNotes.route) }
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+    Scaffold(
+        topBar = {
+            HomeScreenAppBar(
+                onCategoriesClick = { navController.navigate(Screen.Categories.route) },
+                onArchiveClick = { navController.navigate(Screen.ArchivedNotes.route) }
+            )
+        },
+        snackbarHost = { SnackbarHost(LocalSnackbarHostState.current) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                text = { Text(stringResource(R.string.create_note)) },
+                // The button hides its text from screen readers, so the icon has to name it.
+                icon = { Icon(Icons.Filled.Add, stringResource(R.string.create_note)) },
+                onClick = { navController.openEditor() },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            )
+        }
+    ) { padding ->
+        // The bottom padding goes to the list, which scrolls behind the navigation bar.
+        Column(modifier = Modifier.padding(top = padding.calculateTopPadding())) {
             SearchNotesField(
-                query = noteState.searchQuery,
+                query = state.searchQuery,
                 onQueryChange = { viewModel.onEvent(NotesEvent.SetSearchQuery(it)) },
-                onClear = { viewModel.onEvent(NotesEvent.SetSearchQuery("")) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .padding(horizontal = 16.dp)
             )
 
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val tabChipShape = RoundedCornerShape(24.dp)
+            CategoryFilters(
+                categories = state.categories,
+                selectedId = state.categoryFilter,
+                isAllSelected = !isFiltered,
+                onAllClick = { viewModel.onEvent(NotesEvent.ClearFilters) },
+                onCategoryClick = { viewModel.onEvent(NotesEvent.SetCategoryFilter(it)) }
+            )
 
-                item {
-                    FilterChip(
-                        selected = !hasActiveFilters,
-                        onClick = { viewModel.onEvent(NotesEvent.ClearFilters) },
-                        label = { Text("All") },
-                        shape = tabChipShape,
-                        colors = homeFilterChipColors(),
-                        border = homeFilterChipBorder(selected = !hasActiveFilters)
-                    )
-                }
-                items(
-                    noteState.categories,
-                    key = { it.id ?: it.name.hashCode() }
-                ) { category ->
-                    FilterChip(
-                        selected = noteState.categoryFilter == category.id,
-                        onClick = {
-                            viewModel.onEvent(
-                                NotesEvent.SetCategoryFilter(
-                                    if (noteState.categoryFilter == category.id) null else category.id
-                                )
-                            )
-                        },
-                        label = { Text(category.name) },
-                        shape = tabChipShape,
-                        colors = homeFilterChipColors(),
-                        border = homeFilterChipBorder(
-                            selected = noteState.categoryFilter == category.id
-                        )
-                    )
-                }
-            }
-
-            if (!hasNotes) {
+            if (state.notes.isEmpty()) {
                 EmptyNoteView(
-                    title = if (hasActiveFilters) "No matching notes" else "No notes yet",
-                    description = if (hasActiveFilters) {
-                        "Try clearing search or filters."
-                    } else {
-                        "Capture your first thought and keep it organized."
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
+                    title = stringResource(
+                        if (isFiltered) R.string.no_matches_title else R.string.no_notes_title
+                    ),
+                    description = stringResource(
+                        if (isFiltered) {
+                            R.string.no_matches_description
+                        } else {
+                            R.string.no_notes_description
+                        }
+                    ),
+                    modifier = Modifier.imePadding()
                 )
             } else {
-                Column(modifier = Modifier.weight(1f)) {
-
-                    if (!noteState.smartSectionsEnabled) {
-                        LazyVerticalStaggeredGrid(
-                            columns = StaggeredGridCells.Fixed(2),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalItemSpacing = 8.dp
-                        ) {
-                            items(noteState.notes.size) { index ->
-                                val note = noteState.notes[index]
-                                val noteId = note.id
-                                val tags =
-                                    if (noteId == null) emptyList() else noteState.tagsByNoteId[noteId].orEmpty()
-                                val progress =
-                                    if (noteId == null) null else noteState.checklistProgressByNoteId[noteId]
-
-                                NoteCard(
-                                    note = note,
-                                    categoryName = null,
-                                    tags = tags,
-                                    checklistProgress = progress,
-                                    onToggleCompletion = { checked ->
-                                        if (noteId != null) {
-                                            viewModel.onEvent(
-                                                NotesEvent.ToggleCompletion(
-                                                    noteId,
-                                                    checked
-                                                )
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(
-                                            indication = null,
-                                            interactionSource = remember { MutableInteractionSource() }) {
-                                            navController.navigate(
-                                                Screen.AddEditNote.route +
-                                                        "?noteId=${note.id}"
-                                            )
-                                        }
-                                )
-                            }
+                NotesStaggeredGrid(
+                    state = state,
+                    onNoteClick = { navController.openEditor(it.id) },
+                    onCompletionChange = { note, isCompleted ->
+                        note.id?.let {
+                            viewModel.onEvent(NotesEvent.ToggleCompletion(it, isCompleted))
                         }
-                    } else {
-                        val sectionOrder =
-                            listOf("Pinned", "Today", "Upcoming", "Overdue", "All Notes")
-                        val grouped = noteState.notes.groupBy { note ->
-                            when {
-                                note.isPinned -> "Pinned"
-                                note.dueAt == null -> "All Notes"
-                                isSameDay(note.dueAt, System.currentTimeMillis()) -> "Today"
-                                note.dueAt < startOfTodayMillis() -> "Overdue"
-                                else -> "Upcoming"
-                            }
-                        }
-
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            sectionOrder.forEach { section ->
-                                val notes = grouped[section].orEmpty()
-                                if (notes.isNotEmpty()) {
-                                    item {
-                                        Text(
-                                            text = section,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(
-                                                horizontal = 4.dp,
-                                                vertical = 4.dp
-                                            )
-                                        )
-                                    }
-
-                                    items(notes, key = { it.id ?: it.hashCode() }) { note ->
-                                        val noteId = note.id
-                                        val tags =
-                                            if (noteId == null) emptyList() else noteState.tagsByNoteId[noteId].orEmpty()
-                                        val progress =
-                                            if (noteId == null) null else noteState.checklistProgressByNoteId[noteId]
-
-                                        NoteCard(
-                                            note = note,
-                                            categoryName = null,
-                                            tags = tags,
-                                            checklistProgress = progress,
-                                            onToggleCompletion = { checked ->
-                                                if (noteId != null) {
-                                                    viewModel.onEvent(
-                                                        NotesEvent.ToggleCompletion(
-                                                            noteId,
-                                                            checked
-                                                        )
-                                                    )
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable(
-                                                    indication = null,
-                                                    interactionSource = remember { MutableInteractionSource() }
-                                                ) {
-                                                    navController.navigate(Screen.AddEditNote.route + "?noteId=${note.id}")
-                                                }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
+                    },
+                    bottomPadding = padding.calculateBottomPadding() + FloatingButtonSpace
+                )
             }
+        }
+    }
+}
 
-            CreateNoteButton(
-                onClick = onCreateNoteClick,
-                modifier = Modifier.padding(bottom = 24.dp)
+@Composable
+private fun CategoryFilters(
+    categories: List<Category>,
+    selectedId: Int?,
+    isAllSelected: Boolean,
+    onAllClick: () -> Unit,
+    onCategoryClick: (Int?) -> Unit
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            FilterChip(
+                selected = isAllSelected,
+                onClick = onAllClick,
+                label = { Text(stringResource(R.string.filter_all)) }
+            )
+        }
+        items(categories, key = { it.id ?: it.name }) { category ->
+            val isSelected = category.id == selectedId
+            FilterChip(
+                selected = isSelected,
+                onClick = { onCategoryClick(if (isSelected) null else category.id) },
+                label = { Text(category.name) }
             )
         }
     }
 }
 
 @Composable
-private fun CreateNoteButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Button(onClick = onClick, modifier = modifier) {
-        Icon(imageVector = Icons.Filled.Add, contentDescription = null)
-        Spacer(modifier = Modifier.width(8.dp))
-        Text("Create note")
-    }
-}
-
-private fun startOfTodayMillis(): Long {
-    return Calendar.getInstance().apply {
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
-}
-
-private fun isSameDay(timeA: Long, timeB: Long): Boolean {
-    val a = Calendar.getInstance().apply { timeInMillis = timeA }
-    val b = Calendar.getInstance().apply { timeInMillis = timeB }
-    return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
-            a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
-}
-
-@Composable
 private fun SearchNotesField(
     query: String,
     onQueryChange: (String) -> Unit,
-    onClear: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    OutlinedTextField(
+    TextField(
         value = query,
         onValueChange = onQueryChange,
+        modifier = modifier,
         singleLine = true,
-        placeholder = { Text("Search notes or #tag") },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Filled.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
-        trailingIcon = {
-            if (query.isNotBlank()) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = "Clear search",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable(onClick = onClear)
-                )
+        placeholder = { Text(stringResource(R.string.search_hint)) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = if (query.isEmpty()) {
+            null
+        } else {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.clear_search))
+                }
             }
         },
-        shape = RoundedCornerShape(24.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-            unfocusedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-            focusedTextColor = MaterialTheme.colorScheme.onSurface,
-            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-            focusedPlaceholderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
-            unfocusedPlaceholderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-            cursorColor = MaterialTheme.colorScheme.primary
-        ),
-        modifier = modifier
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
+        )
     )
 }
-
-@Composable
-private fun homeFilterChipColors() = FilterChipDefaults.filterChipColors(
-    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-    labelColor = MaterialTheme.colorScheme.primary,
-    iconColor = MaterialTheme.colorScheme.primary,
-    selectedContainerColor = MaterialTheme.colorScheme.primary,
-    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
-)
-
-@Composable
-private fun homeFilterChipBorder(
-    selected: Boolean,
-    enabled: Boolean = true
-) = FilterChipDefaults.filterChipBorder(
-    enabled = enabled,
-    selected = selected,
-    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-    selectedBorderColor = MaterialTheme.colorScheme.primary
-)
-

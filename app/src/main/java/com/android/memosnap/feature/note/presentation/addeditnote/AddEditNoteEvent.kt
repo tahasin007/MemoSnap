@@ -10,7 +10,7 @@ sealed class AddEditNoteEvent {
     data class EnteredTitle(val title: String) : AddEditNoteEvent()
     data class EnteredBody(val body: String) : AddEditNoteEvent()
     data class ChangeColor(val color: Int) : AddEditNoteEvent()
-    data class ChangeBottomSheetVisibility(val isVisible: Boolean) : AddEditNoteEvent()
+    data class ChangeColorPickerVisibility(val isVisible: Boolean) : AddEditNoteEvent()
     data class ChangePinnedStatus(val isPinned: Boolean) : AddEditNoteEvent()
     data class ChangeArchiveStatus(val isArchived: Boolean) : AddEditNoteEvent()
     data class AddImage(val uri: Uri) : AddEditNoteEvent()

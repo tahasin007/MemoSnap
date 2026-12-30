@@ -1,7 +1,6 @@
 package com.android.memosnap.feature.note.presentation.addeditnote
 
-import androidx.compose.ui.graphics.toArgb
-import com.android.memosnap.core.theme.DodgerBlue
+import com.android.memosnap.core.theme.NoteColor
 import com.android.memosnap.feature.note.domain.model.ChecklistItem
 import com.android.memosnap.feature.note.domain.model.Note
 import com.android.memosnap.feature.note.domain.model.NotePriority
@@ -11,7 +10,7 @@ data class AddEditNoteState(
     val title: String = "",
     val content: String = "",
     val dateCreated: String = "",
-    val color: Int = DodgerBlue.toArgb(),
+    val color: Int = NoteColor.Default.id,
     val isPinned: Boolean = false,
     val isArchived: Boolean = false,
     val imageFile: String? = null,

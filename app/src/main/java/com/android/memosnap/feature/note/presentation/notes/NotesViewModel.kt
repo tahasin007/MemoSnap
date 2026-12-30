@@ -72,10 +72,6 @@ class NotesViewModel @Inject constructor(
                 getNotes()
             }
 
-            is NotesEvent.SetSmartSectionsEnabled -> {
-                _state.value = _state.value.copy(smartSectionsEnabled = event.enabled)
-            }
-
             is NotesEvent.ToggleCompletion -> {
                 viewModelScope.launch {
                     toggleNoteCompletion(event.noteId, event.isCompleted)
@@ -89,7 +85,6 @@ class NotesViewModel @Inject constructor(
                     typeFilter = null,
                     completionFilter = null,
                     pinnedOnly = false,
-                    smartSectionsEnabled = false,
                     searchQuery = ""
                 )
                 getNotes()

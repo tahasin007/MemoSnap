@@ -1,67 +1,70 @@
 package com.android.memosnap.feature.note.presentation.addeditnote
 
-import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.navigation.NavHostController
+import androidx.navigation.NavController
+import com.android.memosnap.R
+import com.android.memosnap.core.component.LocalSnackbarHostState
+import com.android.memosnap.core.theme.NoteColor
+import com.android.memosnap.feature.note.domain.model.NoteTag
 import com.android.memosnap.feature.note.domain.model.NoteType
 import com.android.memosnap.feature.note.presentation.addeditnote.components.AddEditNoteAppBar
-import com.android.memosnap.feature.note.presentation.addeditnote.components.BottomSheetContainer
 import com.android.memosnap.feature.note.presentation.addeditnote.components.ChecklistEditorSection
+import com.android.memosnap.feature.note.presentation.addeditnote.components.ColorPickerSheet
+import com.android.memosnap.feature.note.presentation.addeditnote.components.DueDatePicker
 import com.android.memosnap.feature.note.presentation.addeditnote.components.DueDateRow
-import com.android.memosnap.feature.note.presentation.addeditnote.components.EditeNoteTextField
 import com.android.memosnap.feature.note.presentation.addeditnote.components.NoteMetadataRow
+import com.android.memosnap.feature.note.presentation.addeditnote.components.NoteTextField
 import com.android.memosnap.feature.note.presentation.addeditnote.components.SelectedImagePreview
+import com.android.memosnap.feature.note.presentation.addeditnote.components.TagListPopup
 import com.android.memosnap.feature.note.presentation.addeditnote.components.TagListView
 import com.android.memosnap.feature.note.util.NoteUtils
-import java.util.Calendar
 
 @Composable
 fun AddEditNoteScreen(
-    navController: NavHostController,
+    navController: NavController,
     viewModel: AddEditNoteViewModel = hiltViewModel()
 ) {
     val note = viewModel.noteState.value
-    val categories = viewModel.categories.value
-    val tags = viewModel.tagsState.value
-    val tagsByNoteId = viewModel.tagsByNoteId.value
+    val noteTags = viewModel.tagsByNoteId.value.tags
     val uiState = viewModel.uiState.value
-    val isExistingNote = note.id != null
-
-    val backgroundColor by animateColorAsState(
-        targetValue = Color(note.color),
-        animationSpec = tween(durationMillis = 500), label = ""
-    )
-
     val context = LocalContext.current
+
+    var isDatePickerOpen by rememberSaveable { mutableStateOf(false) }
+    var isTagPopupOpen by rememberSaveable { mutableStateOf(false) }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -91,110 +94,66 @@ fun AddEditNoteScreen(
         }
     }
 
-    val pickDueDate = {
-        showDatePicker(context = context, initialDate = note.dueAt) {
-            viewModel.onEvent(AddEditNoteEvent.SetDueDate(it))
-        }
-    }
+    val noteColor by animateColorAsState(NoteColor.of(note.color).themed, label = "noteColor")
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundColor)
-            .navigationBarsPadding()
-            .imePadding()
-    ) {
-        AddEditNoteAppBar(
-            onBackClick = { navController.popBackStack() },
-            onPaletteClick = {
-                viewModel.onEvent(
-                    AddEditNoteEvent.ChangeBottomSheetVisibility(
-                        uiState.isBottomSheetOpen.not()
-                    )
-                )
-            },
-            onImageClick = pickImage,
-            onDueDateClick = pickDueDate,
-            onAddChecklistClick = {
-                if (note.noteType == NoteType.CHECKLIST) {
-                    viewModel.onEvent(AddEditNoteEvent.ConvertNoteType(NoteType.REGULAR))
-                } else {
-                    viewModel.onEvent(AddEditNoteEvent.ConvertNoteType(NoteType.CHECKLIST))
+    Scaffold(
+        topBar = {
+            AddEditNoteAppBar(
+                note = note,
+                categories = viewModel.categories.value,
+                onEvent = viewModel::onEvent,
+                onBackClick = { navController.popBackStack() },
+                onImageClick = pickImage,
+                onDueDateClick = { isDatePickerOpen = true },
+                onTagsClick = { isTagPopupOpen = true },
+                onDeleteClick = {
+                    viewModel.onEvent(AddEditNoteEvent.DeleteNote)
+                    navController.popBackStack()
                 }
-            },
-            onPinNoteClick = {
-                viewModel.onEvent(AddEditNoteEvent.ChangePinnedStatus(note.isPinned.not()))
-            },
-            onArchiveClick = {
-                viewModel.onEvent(AddEditNoteEvent.ChangeArchiveStatus(note.isArchived.not()))
-            },
-            onDeleteNoteClick = {
-                viewModel.onEvent(AddEditNoteEvent.DeleteNote)
-                navController.popBackStack()
-            },
-            onCreateTag = { name ->
-                viewModel.onEvent(AddEditNoteEvent.CreateTag(name))
-            },
-            onDeleteTag = { tag ->
-                viewModel.onEvent(AddEditNoteEvent.DeleteTag(tag))
-            },
-            onClickAddTag = {
-                viewModel.onEvent(AddEditNoteEvent.AddTagToNote(it))
-            },
-            backgroundColor = backgroundColor,
-            isPinned = note.isPinned,
-            isArchived = note.isArchived,
-            showAddChecklistAction = true,
-            showArchiveDeleteActions = isExistingNote,
-            priority = note.priority,
-            categories = categories,
-            selectedCategoryId = note.categoryId,
-            onCategorySelected = {
-                viewModel.onEvent(AddEditNoteEvent.SetCategory(it))
-            },
-            onPrioritySelected = {
-                viewModel.onEvent(AddEditNoteEvent.SetPriority(it))
-            },
-            tagList = tags.tags,
-            initiallySelectedTags = tagsByNoteId.tags
-        )
+            )
+        },
+        snackbarHost = { SnackbarHost(LocalSnackbarHostState.current, Modifier.imePadding()) },
+        containerColor = noteColor,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) { padding ->
+        val titleFocusRequester = remember { FocusRequester() }
+        LaunchedEffect(uiState.focusTitleOnStart) {
+            if (uiState.focusTitleOnStart) {
+                titleFocusRequester.requestFocus()
+                viewModel.consumeFocusTitleRequest()
+            }
+        }
 
         Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            EditeNoteTextField(
+            NoteTextField(
                 text = note.title,
-                hint = "Title",
-                onValueChange = {
-                    viewModel.onEvent(AddEditNoteEvent.EnteredTitle(it))
-                },
+                hint = stringResource(R.string.title_hint),
+                onValueChange = { viewModel.onEvent(AddEditNoteEvent.EnteredTitle(it)) },
+                textStyle = MaterialTheme.typography.headlineSmall,
                 maxLines = 2,
-                textSize = 24.sp
+                modifier = Modifier.focusRequester(titleFocusRequester)
             )
-
-            Spacer(modifier = Modifier.height(5.dp))
 
             NoteMetadataRow(
                 dateCreated = note.dateCreated,
                 contentLength = NoteUtils.getTotalCharacters(note.content)
             )
 
-            Spacer(modifier = Modifier.height(5.dp))
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 1.dp),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
-            )
+            HorizontalDivider(color = LocalContentColor.current.copy(alpha = 0.3f))
 
             note.dueAt?.let { dueAt ->
                 DueDateRow(
                     dueAt = dueAt,
-                    onEditClick = pickDueDate,
+                    onEditClick = { isDatePickerOpen = true },
                     onRemoveClick = { viewModel.onEvent(AddEditNoteEvent.SetDueDate(null)) }
                 )
             }
@@ -202,97 +161,75 @@ fun AddEditNoteScreen(
             note.imageFile?.let { imageFile ->
                 SelectedImagePreview(
                     imageFile = imageFile,
-                    onRemoveClick = { viewModel.onEvent(AddEditNoteEvent.RemoveImage) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    onRemoveClick = { viewModel.onEvent(AddEditNoteEvent.RemoveImage) }
                 )
             }
 
-            EditeNoteTextField(
+            NoteTextField(
                 text = note.content,
-                hint = "Add Note",
-                onValueChange = {
-                    viewModel.onEvent(AddEditNoteEvent.EnteredBody(it))
-                },
-                modifier = Modifier.fillMaxWidth(),
-                textSize = 16.sp
+                hint = stringResource(R.string.body_hint),
+                onValueChange = { viewModel.onEvent(AddEditNoteEvent.EnteredBody(it)) }
             )
 
             if (note.noteType == NoteType.CHECKLIST) {
-                Spacer(modifier = Modifier.height(8.dp))
                 ChecklistEditorSection(
                     checklistItems = note.checklistItems,
+                    noteColor = noteColor,
                     onAddItem = { viewModel.onEvent(AddEditNoteEvent.AddChecklistItem()) },
                     onEditItem = { index, item ->
                         viewModel.onEvent(AddEditNoteEvent.EditChecklistItem(index, item))
                     },
-                    onMoveItemUp = { index ->
-                        viewModel.onEvent(
-                            AddEditNoteEvent.MoveChecklistItem(
-                                fromIndex = index,
-                                toIndex = index - 1
-                            )
-                        )
+                    onMoveItem = { fromIndex, toIndex ->
+                        viewModel.onEvent(AddEditNoteEvent.MoveChecklistItem(fromIndex, toIndex))
                     },
-                    onMoveItemDown = { index ->
-                        viewModel.onEvent(
-                            AddEditNoteEvent.MoveChecklistItem(
-                                fromIndex = index,
-                                toIndex = index + 1
-                            )
-                        )
-                    },
-                    onRemoveItem = { index ->
-                        viewModel.onEvent(AddEditNoteEvent.RemoveChecklistItem(index))
-                    }
+                    onRemoveItem = { viewModel.onEvent(AddEditNoteEvent.RemoveChecklistItem(it)) }
                 )
             }
 
             TagListView(
-                tags = tagsByNoteId.tags,
+                tags = noteTags,
                 onRemoveTag = { tag ->
-                    val updatedTags = tagsByNoteId.tags.filterNot { selected ->
-                        selected.id?.let { selectedId -> selectedId == tag.id }
-                            ?: (selected.name == tag.name)
-                    }
-                    viewModel.onEvent(AddEditNoteEvent.AddTagToNote(updatedTags))
+                    viewModel.onEvent(
+                        AddEditNoteEvent.AddTagToNote(noteTags.filterNot { it.isSameAs(tag) })
+                    )
                 }
             )
         }
+    }
 
-        BottomSheetContainer(
-            isBottomSheetOpen = uiState.isBottomSheetOpen,
-            noteColor = backgroundColor,
-            onDismiss = {
-                viewModel.onEvent(AddEditNoteEvent.ChangeBottomSheetVisibility(it))
-            },
-            onColorChange = {
+    if (uiState.isColorPickerOpen) {
+        val closeColorPicker = {
+            viewModel.onEvent(AddEditNoteEvent.ChangeColorPickerVisibility(false))
+        }
+        ColorPickerSheet(
+            selectedColor = note.color,
+            onColorSelected = {
+                closeColorPicker()
                 viewModel.onEvent(AddEditNoteEvent.ChangeColor(it))
-            }
+            },
+            onDismiss = closeColorPicker
+        )
+    }
+
+    if (isDatePickerOpen) {
+        DueDatePicker(
+            dueAt = note.dueAt,
+            onDateSelected = { viewModel.onEvent(AddEditNoteEvent.SetDueDate(it)) },
+            onDismiss = { isDatePickerOpen = false }
+        )
+    }
+
+    if (isTagPopupOpen) {
+        TagListPopup(
+            tagList = viewModel.tagsState.value.tags,
+            initiallySelectedTags = noteTags,
+            onCreateTag = { viewModel.onEvent(AddEditNoteEvent.CreateTag(it)) },
+            onDeleteTag = { viewModel.onEvent(AddEditNoteEvent.DeleteTag(it)) },
+            onConfirm = { viewModel.onEvent(AddEditNoteEvent.AddTagToNote(it)) },
+            onDismiss = { isTagPopupOpen = false }
         )
     }
 }
 
-private fun showDatePicker(
-    context: android.content.Context,
-    initialDate: Long?,
-    onDateSelected: (Long) -> Unit
-) {
-    val initial = Calendar.getInstance().apply { initialDate?.let { timeInMillis = it } }
-    DatePickerDialog(
-        context,
-        { _, year, month, dayOfMonth ->
-            val selected = Calendar.getInstance().apply {
-                set(Calendar.YEAR, year)
-                set(Calendar.MONTH, month)
-                set(Calendar.DAY_OF_MONTH, dayOfMonth)
-                set(Calendar.HOUR_OF_DAY, 9)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-            }
-            onDateSelected(selected.timeInMillis)
-        },
-        initial.get(Calendar.YEAR),
-        initial.get(Calendar.MONTH),
-        initial.get(Calendar.DAY_OF_MONTH)
-    ).show()
-}
+private fun NoteTag.isSameAs(other: NoteTag) =
+    if (id != null && other.id != null) id == other.id else name.equals(other.name, true)

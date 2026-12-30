@@ -1,46 +1,51 @@
 package com.android.memosnap.feature.note.presentation.notes.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.memosnap.feature.note.domain.model.Note
+import com.android.memosnap.feature.note.presentation.shared.state.NotesState
 
 @Composable
 fun NotesStaggeredGrid(
-    notes: List<Note>,
+    state: NotesState,
+    onNoteClick: (Note) -> Unit,
+    onCompletionChange: (Note, Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    onNoteClick: (Note) -> Unit
+    bottomPadding: Dp = 0.dp
 ) {
     LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Fixed(2),
+        // Two columns on a phone, more on wider screens.
+        columns = StaggeredGridCells.Adaptive(minSize = 140.dp),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = 8.dp,
+            end = 16.dp,
+            bottom = 8.dp + bottomPadding
+        ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalItemSpacing = 8.dp
     ) {
-        items(notes.size) { index ->
-            val note = notes[index]
+        items(state.notes, key = { it.id ?: it.hashCode() }) { note ->
             NoteCard(
                 note = note,
+                tags = state.tagsByNoteId[note.id].orEmpty(),
+                checklistProgress = state.checklistProgressByNoteId[note.id],
+                onClick = { onNoteClick(note) },
+                onCompletionChange = { onCompletionChange(note, it) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) {
-                        onNoteClick(note)
-                    }
+                    .animateItem()
             )
         }
     }
 }
-

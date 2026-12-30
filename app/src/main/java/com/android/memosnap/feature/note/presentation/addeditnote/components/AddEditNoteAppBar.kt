@@ -1,203 +1,259 @@
 package com.android.memosnap.feature.note.presentation.addeditnote.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Tag
+import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.dropUnlessResumed
+import com.android.memosnap.R
+import com.android.memosnap.core.component.MenuChoice
+import com.android.memosnap.core.component.MenuItem
 import com.android.memosnap.feature.note.domain.model.Category
 import com.android.memosnap.feature.note.domain.model.NotePriority
-import com.android.memosnap.feature.note.domain.model.NoteTag
+import com.android.memosnap.feature.note.domain.model.NoteType
+import com.android.memosnap.feature.note.presentation.addeditnote.AddEditNoteEvent
+import com.android.memosnap.feature.note.presentation.addeditnote.AddEditNoteState
+import com.android.memosnap.feature.note.presentation.components.flagColor
+import com.android.memosnap.feature.note.presentation.components.label
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEditNoteAppBar(
+    note: AddEditNoteState,
+    categories: List<Category>,
+    onEvent: (AddEditNoteEvent) -> Unit,
     onBackClick: () -> Unit,
-    onPaletteClick: () -> Unit,
     onImageClick: () -> Unit,
     onDueDateClick: () -> Unit,
-    onAddChecklistClick: () -> Unit,
-    onPinNoteClick: () -> Unit,
-    onArchiveClick: () -> Unit,
-    onDeleteNoteClick: () -> Unit,
-    onCreateTag: (String) -> Unit,
-    onDeleteTag: (NoteTag) -> Unit,
-    onClickAddTag: (List<NoteTag>) -> Unit,
-    backgroundColor: Color,
-    isPinned: Boolean,
-    isArchived: Boolean,
-    showAddChecklistAction: Boolean,
-    showArchiveDeleteActions: Boolean,
-    priority: NotePriority,
-    categories: List<Category>,
-    selectedCategoryId: Int?,
-    onCategorySelected: (Int?) -> Unit,
-    onPrioritySelected: (NotePriority) -> Unit,
-    tagList: List<NoteTag>,
-    initiallySelectedTags: List<NoteTag>
+    onTagsClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var categoryExpanded by remember { mutableStateOf(false) }
-    var priorityExpanded by remember { mutableStateOf(false) }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .height(75.dp)
-            .background(backgroundColor)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        // Back Button
-        IconButton(onClick = onBackClick) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = MaterialTheme.colorScheme.surface
+    TopAppBar(
+        title = {},
+        navigationIcon = {
+            // A second tap during the transition would close the previous screen as well.
+            IconButton(onClick = dropUnlessResumed(block = onBackClick)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+            }
+        },
+        actions = {
+            CategoryMenu(
+                categories = categories,
+                selectedId = note.categoryId,
+                onSelect = { onEvent(AddEditNoteEvent.SetCategory(it)) }
             )
-        }
+            PriorityMenu(
+                selected = note.priority,
+                onSelect = { onEvent(AddEditNoteEvent.SetPriority(it)) }
+            )
+            MoreOptionsMenu(
+                note = note,
+                onEvent = onEvent,
+                onImageClick = onImageClick,
+                onDueDateClick = onDueDateClick,
+                onTagsClick = onTagsClick,
+                onDeleteClick = onDeleteClick
+            )
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent,
+            navigationIconContentColor = LocalContentColor.current,
+            actionIconContentColor = LocalContentColor.current
+        )
+    )
+}
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box {
-                IconButton(onClick = { categoryExpanded = true }) {
-                    Icon(
-                        imageVector = Icons.Outlined.Folder,
-                        contentDescription = "Category",
-                        tint = MaterialTheme.colorScheme.surface
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = categoryExpanded,
-                    onDismissRequest = { categoryExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("None") },
-                        onClick = {
-                            onCategorySelected(null)
-                            categoryExpanded = false
-                        }
-                    )
-                    categories.forEach { category ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (selectedCategoryId == category.id) {
-                                        "${category.name} ✓"
-                                    } else {
-                                        category.name
-                                    }
-                                )
-                            },
-                            onClick = {
-                                onCategorySelected(category.id)
-                                categoryExpanded = false
-                            }
-                        )
-                    }
-                }
+@Composable
+private fun CategoryMenu(
+    categories: List<Category>,
+    selectedId: Int?,
+    onSelect: (Int?) -> Unit
+) {
+    MenuButton(
+        icon = if (selectedId == null) Icons.Outlined.Folder else Icons.Filled.Folder,
+        description = stringResource(R.string.category)
+    ) { close ->
+        MenuChoice(
+            text = stringResource(R.string.no_category),
+            isSelected = selectedId == null,
+            onClick = {
+                close()
+                onSelect(null)
             }
-
-            Box {
-                IconButton(onClick = { priorityExpanded = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.Flag,
-                        contentDescription = "Priority",
-                        tint = priorityColor(priority)
-                    )
+        )
+        categories.forEach { category ->
+            MenuChoice(
+                text = category.name,
+                isSelected = category.id == selectedId,
+                onClick = {
+                    close()
+                    onSelect(category.id)
                 }
-
-                DropdownMenu(
-                    expanded = priorityExpanded,
-                    onDismissRequest = { priorityExpanded = false }
-                ) {
-                    NotePriority.entries.forEach { item ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (item == priority) {
-                                        "${item.label} ✓"
-                                    } else {
-                                        item.label
-                                    }
-                                )
-                            },
-                            onClick = {
-                                onPrioritySelected(item)
-                                priorityExpanded = false
-                            }
-                        )
-                    }
-                }
-            }
-
-            // Dropdown menu
-            Box {
-                IconButton(onClick = {
-                    expanded = true
-                }) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreVert,
-                        contentDescription = "MoreVert",
-                        tint = MaterialTheme.colorScheme.surface
-                    )
-                }
-
-                AddEditNoteMoreOptionsMenu(
-                    onPaletteClick = onPaletteClick,
-                    onImageClick = onImageClick,
-                    onDueDateClick = onDueDateClick,
-                    onAddChecklistClick = onAddChecklistClick,
-                    onPinClick = onPinNoteClick,
-                    onArchiveClick = onArchiveClick,
-                    onDeleteClick = onDeleteNoteClick,
-                    onDismissed = { expanded = false },
-                    onCreateTag = onCreateTag,
-                    onDeleteTag = onDeleteTag,
-                    isArchived = isArchived,
-                    isPinned = isPinned,
-                    showAddChecklistAction = showAddChecklistAction,
-                    showArchiveDeleteActions = showArchiveDeleteActions,
-                    tagList = tagList,
-                    initiallySelectedTags = initiallySelectedTags,
-                    onClickAddTag = onClickAddTag,
-                    expanded = expanded,
-                )
-            }
+            )
         }
     }
 }
 
 @Composable
-private fun priorityColor(priority: NotePriority): Color {
-    return when (priority) {
-        NotePriority.NONE -> MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
-        NotePriority.LOW -> Color(0xFF4CAF50)
-        NotePriority.MEDIUM -> Color(0xFFFFA726)
-        NotePriority.HIGH -> Color(0xFFE53935)
+private fun PriorityMenu(selected: NotePriority, onSelect: (NotePriority) -> Unit) {
+    MenuButton(
+        icon = selected.flag,
+        description = stringResource(R.string.priority_value, stringResource(selected.label))
+    ) { close ->
+        NotePriority.entries.forEach { priority ->
+            MenuChoice(
+                text = stringResource(priority.label),
+                isSelected = priority == selected,
+                icon = priority.flag,
+                iconTint = priority.flagColor(),
+                onClick = {
+                    close()
+                    onSelect(priority)
+                }
+            )
+        }
+    }
+}
+
+private val NotePriority.flag: ImageVector
+    get() = if (this == NotePriority.NONE) Icons.Outlined.Flag else Icons.Filled.Flag
+
+@Composable
+private fun MoreOptionsMenu(
+    note: AddEditNoteState,
+    onEvent: (AddEditNoteEvent) -> Unit,
+    onImageClick: () -> Unit,
+    onDueDateClick: () -> Unit,
+    onTagsClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    MenuButton(
+        icon = Icons.Filled.MoreVert,
+        description = stringResource(R.string.more_options)
+    ) { close ->
+        MenuItem(
+            icon = Icons.Outlined.Palette,
+            text = stringResource(R.string.change_color),
+            onClick = {
+                close()
+                onEvent(AddEditNoteEvent.ChangeColorPickerVisibility(true))
+            }
+        )
+        MenuItem(
+            icon = Icons.Outlined.Image,
+            text = stringResource(R.string.add_image),
+            onClick = {
+                close()
+                onImageClick()
+            }
+        )
+        MenuItem(
+            icon = Icons.Outlined.Event,
+            text = stringResource(R.string.due_date),
+            onClick = {
+                close()
+                onDueDateClick()
+            }
+        )
+        val isChecklist = note.noteType == NoteType.CHECKLIST
+        MenuItem(
+            icon = Icons.Filled.Checklist,
+            text = stringResource(
+                if (isChecklist) R.string.convert_to_note else R.string.convert_to_checklist
+            ),
+            onClick = {
+                close()
+                onEvent(
+                    AddEditNoteEvent.ConvertNoteType(
+                        if (isChecklist) NoteType.REGULAR else NoteType.CHECKLIST
+                    )
+                )
+            }
+        )
+        MenuItem(
+            icon = Icons.Outlined.Tag,
+            text = stringResource(R.string.tags),
+            onClick = {
+                close()
+                onTagsClick()
+            }
+        )
+        MenuItem(
+            icon = if (note.isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+            text = stringResource(if (note.isPinned) R.string.unpin else R.string.pin),
+            onClick = {
+                close()
+                onEvent(AddEditNoteEvent.ChangePinnedStatus(!note.isPinned))
+            }
+        )
+        // Only a saved note can be archived or deleted.
+        if (note.id != null) {
+            MenuItem(
+                icon = if (note.isArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                text = stringResource(
+                    if (note.isArchived) R.string.unarchive else R.string.archive
+                ),
+                onClick = {
+                    close()
+                    onEvent(AddEditNoteEvent.ChangeArchiveStatus(!note.isArchived))
+                }
+            )
+            MenuItem(
+                icon = Icons.Outlined.Delete,
+                text = stringResource(R.string.delete),
+                onClick = {
+                    close()
+                    onDeleteClick()
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MenuButton(
+    icon: ImageVector,
+    description: String,
+    items: @Composable (close: () -> Unit) -> Unit
+) {
+    var isOpen by remember { mutableStateOf(false) }
+
+    Box {
+        IconButton(onClick = { isOpen = true }) {
+            Icon(imageVector = icon, contentDescription = description)
+        }
+        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            items { isOpen = false }
+        }
     }
 }

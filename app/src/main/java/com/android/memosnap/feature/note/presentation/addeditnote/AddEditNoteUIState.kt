@@ -1,7 +1,10 @@
 package com.android.memosnap.feature.note.presentation.addeditnote
 
+import androidx.annotation.StringRes
+
 data class AddEditNoteUIState(
-    val isBottomSheetOpen: Boolean = false,
+    val isColorPickerOpen: Boolean = false,
     val openImagePickerOnStart: Boolean = false,
-    val userMessage: String? = null,
+    val focusTitleOnStart: Boolean = false,
+    @param:StringRes val userMessage: Int? = null
 )

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.memosnap.R
 import com.android.memosnap.core.di.ApplicationScope
 import com.android.memosnap.core.image.ImageStore
 import com.android.memosnap.feature.note.domain.model.Category
@@ -84,6 +85,8 @@ class AddEditNoteViewModel @Inject constructor(
 
             if (createModeArg.equals("PHOTO", ignoreCase = true)) {
                 _uiState.value = _uiState.value.copy(openImagePickerOnStart = true)
+            } else {
+                _uiState.value = _uiState.value.copy(focusTitleOnStart = true)
             }
         }
         savedDraft = currentDraft()
@@ -92,11 +95,14 @@ class AddEditNoteViewModel @Inject constructor(
         getCategories()
     }
 
-
     fun consumeOpenImagePickerRequest() {
         if (_uiState.value.openImagePickerOnStart) {
             _uiState.value = _uiState.value.copy(openImagePickerOnStart = false)
         }
+    }
+
+    fun consumeFocusTitleRequest() {
+        _uiState.value = _uiState.value.copy(focusTitleOnStart = false)
     }
 
     fun consumeUserMessage() {
@@ -110,7 +116,7 @@ class AddEditNoteViewModel @Inject constructor(
             is AddEditNoteEvent.ChangeColor -> changeColor(event.color)
             is AddEditNoteEvent.EnteredBody -> enterBody(event.body)
             is AddEditNoteEvent.EnteredTitle -> enterTitle(event.title)
-            is AddEditNoteEvent.ChangeBottomSheetVisibility -> changeBottomSheetVisibility(event.isVisible)
+            is AddEditNoteEvent.ChangeColorPickerVisibility -> changeColorPickerVisibility(event.isVisible)
             is AddEditNoteEvent.ChangePinnedStatus -> changePinnedStatus(event.isPinned)
             is AddEditNoteEvent.ChangeArchiveStatus -> changeArchiveStatus(event.isArchived)
             is AddEditNoteEvent.AddImage -> addImage(event.uri)
@@ -185,7 +191,7 @@ class AddEditNoteViewModel @Inject constructor(
             throw e
         } catch (_: Exception) {
             _uiState.value = _uiState.value.copy(
-                userMessage = "Could not save your changes."
+                userMessage = R.string.save_failed
             )
         }
     }
@@ -224,9 +230,9 @@ class AddEditNoteViewModel @Inject constructor(
         }
     }
 
-    private fun changeBottomSheetVisibility(isVisible: Boolean) {
-        if (isVisible != _uiState.value.isBottomSheetOpen) {
-            _uiState.value = _uiState.value.copy(isBottomSheetOpen = isVisible)
+    private fun changeColorPickerVisibility(isVisible: Boolean) {
+        if (isVisible != _uiState.value.isColorPickerOpen) {
+            _uiState.value = _uiState.value.copy(isColorPickerOpen = isVisible)
         }
     }
 
@@ -238,7 +244,7 @@ class AddEditNoteViewModel @Inject constructor(
                 if (fileName != null) {
                     _noteState.value = _noteState.value.copy(imageFile = fileName)
                 } else {
-                    _uiState.value = _uiState.value.copy(userMessage = "Could not add the image.")
+                    _uiState.value = _uiState.value.copy(userMessage = R.string.add_image_failed)
                 }
             }
             saveNow()

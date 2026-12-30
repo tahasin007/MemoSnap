@@ -1,20 +1,12 @@
 package com.android.memosnap.core.navigation
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -26,29 +18,38 @@ import com.android.memosnap.feature.note.presentation.archivednotes.ArchivedNote
 import com.android.memosnap.feature.note.presentation.categories.CategoriesScreen
 import com.android.memosnap.feature.note.presentation.notes.HomeScreen
 
+private const val TRANSITION_MILLIS = 300
+
+/** Screens move a quarter of the width: enough to show the direction without feeling slow. */
+private fun quarter(fullOffset: Int) = fullOffset / 4
+
 @Composable
 fun MyAppNavHost(navController: NavHostController) {
-    NavHost(navController = navController, startDestination = Screen.Home.route) {
-        composable(
-            route = Screen.ArchivedNotes.route,
-            enterTransition = { enterTransition() },
-            exitTransition = { exitTransition() },
-        ) { ArchivedNotesScreen(navController) }
-        composable(
-            route = Screen.Categories.route,
-            enterTransition = { enterTransition() },
-            exitTransition = { exitTransition() },
-        ) { CategoriesScreen(navController) }
-        composable(
-            route = Screen.Home.route,
-            enterTransition = { enterTransition() },
-            exitTransition = { exitTransition() },
-        ) { HomeScreen(navController) }
+    val slide: FiniteAnimationSpec<IntOffset> = tween(TRANSITION_MILLIS)
+    val fade: FiniteAnimationSpec<Float> = tween(TRANSITION_MILLIS)
 
+    NavHost(
+        navController = navController,
+        startDestination = Screen.Home.route,
+        enterTransition = {
+            slideIntoContainer(SlideDirection.Start, slide, ::quarter) + fadeIn(fade)
+        },
+        exitTransition = {
+            slideOutOfContainer(SlideDirection.Start, slide, ::quarter) + fadeOut(fade)
+        },
+        // Going back reverses the direction.
+        popEnterTransition = {
+            slideIntoContainer(SlideDirection.End, slide, ::quarter) + fadeIn(fade)
+        },
+        popExitTransition = {
+            slideOutOfContainer(SlideDirection.End, slide, ::quarter) + fadeOut(fade)
+        }
+    ) {
+        composable(Screen.Home.route) { HomeScreen(navController) }
+        composable(Screen.ArchivedNotes.route) { ArchivedNotesScreen(navController) }
+        composable(Screen.Categories.route) { CategoriesScreen(navController) }
         composable(
             route = Screen.AddEditNote.route + "?noteId={noteId}&noteType={noteType}&createMode={createMode}",
-            enterTransition = { enterTransition() },
-            exitTransition = { exitTransition() },
             arguments = listOf(
                 navArgument("noteId") {
                     type = NavType.IntType; defaultValue = -1
@@ -61,51 +62,7 @@ fun MyAppNavHost(navController: NavHostController) {
                 }
             )
         ) {
-            AddEditNoteScreen(navController = navController)
+            AddEditNoteScreen(navController)
         }
     }
-}
-
-// Function to handle enter transition
-private fun enterTransition(): EnterTransition {
-    return fadeIn(
-        animationSpec = tween(
-            750, easing = LinearOutSlowInEasing // Smoother ease-in effect
-        )
-    ) + slideInHorizontally(
-        animationSpec = tween(
-            750,
-            easing = CubicBezierEasing(0.5f, 1.4f, 0.5f, 1f)
-        ), // Adding a bounce effect
-        initialOffsetX = { fullWidth -> fullWidth }  // Slide in from right
-    ) + scaleIn(
-        initialScale = 0.95f, // Slight scaling for a subtle zoom effect
-        animationSpec = tween(500, easing = LinearOutSlowInEasing)
-    )
-}
-
-
-// Function to handle exit transition
-private fun exitTransition(): ExitTransition {
-    return fadeOut(
-        animationSpec = tween(
-            600, easing = LinearEasing // Smooth fade out
-        )
-    ) + slideOutHorizontally(
-        animationSpec = tween(
-            600,
-            easing = CubicBezierEasing(0.8f, 0.0f, 0.2f, 1f) // Smooth and controlled slide out
-        ),
-        targetOffsetX = { fullWidth -> -fullWidth }  // Slide out to the left
-    ) + scaleOut(
-        targetScale = 0.9f, // Slight shrink during the exit for a more dynamic feel
-        animationSpec = tween(
-            500, easing = FastOutSlowInEasing // Shrink slightly faster than the slide
-        )
-    ) + fadeOut(
-        animationSpec = tween(
-            300,
-            easing = FastOutLinearInEasing // Fading out faster towards the end for a snappy exit
-        )
-    )
 }

@@ -13,7 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.android.memosnap.R
 import com.android.memosnap.core.component.NoteImage
 
 @Composable
@@ -25,7 +27,7 @@ fun SelectedImagePreview(
     Box(modifier = modifier) {
         NoteImage(
             fileName = imageFile,
-            contentDescription = "Selected image",
+            contentDescription = stringResource(R.string.note_image),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(200.dp)
@@ -37,7 +39,7 @@ fun SelectedImagePreview(
                 .align(Alignment.TopEnd)
                 .padding(4.dp)
         ) {
-            Icon(imageVector = Icons.Default.Close, contentDescription = "Remove image")
+            Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(R.string.remove_image))
         }
     }
 }

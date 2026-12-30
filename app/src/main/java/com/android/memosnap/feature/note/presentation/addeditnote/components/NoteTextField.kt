@@ -2,10 +2,11 @@ package com.android.memosnap.feature.note.presentation.addeditnote.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,19 +21,19 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
+/** A text field without a frame, in the content color of the note. */
 @Composable
-fun EditeNoteTextField(
+fun NoteTextField(
     text: String,
     hint: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    textSize: TextUnit = 16.sp,
-    singleLine: Boolean = false,
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     maxLines: Int = Int.MAX_VALUE
 ) {
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -53,34 +54,29 @@ fun EditeNoteTextField(
         }
     }
 
-    Box(
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 5.dp)
-    ) {
-        BasicTextField(
-            value = fieldValue,
-            onValueChange = {
-                fieldValue = it
-                if (it.text != text) onValueChange(it.text)
-            },
-            onTextLayout = { layout = it },
-            singleLine = singleLine,
-            maxLines = maxLines,
-            modifier = Modifier
-                .fillMaxWidth()
-                .bringIntoViewRequester(bringIntoViewRequester)
-                .onFocusChanged { isFocused = it.isFocused },
-            textStyle = TextStyle.Default.copy(
-                fontSize = textSize,
-                color = MaterialTheme.colorScheme.surface
-            ),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.surface)
-        )
-        if (text.isEmpty()) {
-            Text(
-                text = hint,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                fontSize = textSize
-            )
+    BasicTextField(
+        value = fieldValue,
+        onValueChange = {
+            fieldValue = it
+            if (it.text != text) onValueChange(it.text)
+        },
+        onTextLayout = { layout = it },
+        maxLines = maxLines,
+        modifier = modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(bringIntoViewRequester)
+            .onFocusChanged { isFocused = it.isFocused },
+        textStyle = textStyle.copy(color = LocalContentColor.current),
+        cursorBrush = SolidColor(LocalContentColor.current),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        decorationBox = { textField ->
+            Box {
+                if (text.isEmpty()) {
+                    // Italic instead of translucent, which would be hard to read on some notes.
+                    Text(text = hint, style = textStyle.copy(fontStyle = FontStyle.Italic))
+                }
+                textField()
+            }
         }
-    }
+    )
 }

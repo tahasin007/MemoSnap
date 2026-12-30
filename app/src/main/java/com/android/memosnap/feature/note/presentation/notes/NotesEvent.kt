@@ -10,7 +10,6 @@ sealed class NotesEvent {
     data class SetTypeFilter(val type: NoteType?) : NotesEvent()
     data class SetCompletionFilter(val isCompleted: Boolean?) : NotesEvent()
     data class SetPinnedOnly(val pinnedOnly: Boolean) : NotesEvent()
-    data class SetSmartSectionsEnabled(val enabled: Boolean) : NotesEvent()
     data class ToggleCompletion(val noteId: Int, val isCompleted: Boolean) : NotesEvent()
     data object ClearFilters : NotesEvent()
 }

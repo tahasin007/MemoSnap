@@ -1,7 +1,6 @@
 package com.android.memosnap.feature.note.presentation.addeditnote.components
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -15,10 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import com.android.memosnap.R
+import com.android.memosnap.core.theme.labelBackground
+import com.android.memosnap.feature.note.util.NoteUtils
 
 @Composable
 fun DueDateRow(
@@ -27,13 +26,10 @@ fun DueDateRow(
     onRemoveClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier.padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         AssistChip(
             onClick = onEditClick,
-            label = { Text("Due ${formatDate(dueAt)}") },
+            label = { Text(stringResource(R.string.due_date_value, NoteUtils.formatDay(dueAt))) },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Outlined.Event,
@@ -42,21 +38,14 @@ fun DueDateRow(
                 )
             },
             colors = AssistChipDefaults.assistChipColors(
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = labelBackground,
                 labelColor = MaterialTheme.colorScheme.onSurface,
                 leadingIconContentColor = MaterialTheme.colorScheme.onSurface
             ),
             border = null
         )
         IconButton(onClick = onRemoveClick) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = "Remove due date",
-                tint = MaterialTheme.colorScheme.surface
-            )
+            Icon(Icons.Filled.Close, stringResource(R.string.remove_due_date))
         }
     }
 }
-
-private fun formatDate(epoch: Long): String =
-    SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(epoch))
